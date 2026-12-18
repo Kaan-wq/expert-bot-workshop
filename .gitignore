@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+.pytest_cache/
+start_workshop.command
+start_workshop.bat
+.DS_Store

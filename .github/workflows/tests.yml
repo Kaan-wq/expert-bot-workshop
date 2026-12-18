@@ -1,0 +1,17 @@
+name: tests
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r tests/requirements.txt
+      - name: Notebooks are up to date with tools/build_notebooks.py
+        run: |
+          pip install nbformat
+          python tools/build_notebooks.py
+          git diff --exit-code -- '*.ipynb' || (echo "Run: python tools/build_notebooks.py and commit the result" && exit 1)
+      - run: pytest -q
