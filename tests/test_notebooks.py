@@ -17,7 +17,7 @@ SOLUTIONS = sorted(glob.glob(os.path.join(ROOT, "solutions", "level*.ipynb")))
 
 def _run(path, allow_errors):
     nb = nbformat.read(path, as_version=4)
-    NotebookClient(nb, timeout=300, kernel_name="python3", allow_errors=allow_errors,
+    NotebookClient(nb, timeout=120, kernel_name="python3", allow_errors=allow_errors,
                    resources={"metadata": {"path": os.path.dirname(path)}}).execute()
     return nb
 

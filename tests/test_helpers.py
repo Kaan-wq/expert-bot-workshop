@@ -71,3 +71,20 @@ def test_agent_flags_for_human_when_never_proven(capsys):
     result = h.run_agent("anything", ["one card"], lambda r, c: (False, "no"), max_tries=2)
     assert result is None
     assert "flagged for a human" in capsys.readouterr().out
+
+
+def test_meaning_map_always_finishes_even_with_crowded_points(monkeypatch):
+    # Regression: the label-spacing loop used to cycle forever on some layouts.
+    import numpy as np
+    import signal
+
+    rng = np.random.default_rng(0)
+    fake = {f"s{i}": v / np.linalg.norm(v) for i, v in enumerate(rng.normal(size=(12, 384)))}
+    monkeypatch.setattr(h, "embed", lambda t: fake[t])
+    monkeypatch.setattr(h.plt, "show", lambda: None)
+    signal.signal(signal.SIGALRM, lambda *a: (_ for _ in ()).throw(TimeoutError("meaning_map hung")))
+    signal.alarm(10)
+    try:
+        h.meaning_map(list(fake))
+    finally:
+        signal.alarm(0)

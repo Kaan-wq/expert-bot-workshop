@@ -251,15 +251,13 @@ def meaning_map(items, title="Map of meaning"):
     yr = (xy[:, 1].max() - xy[:, 1].min()) or 1.0
     step = 0.06 * yr
     label_y = {}
+    # One pass, top to bottom: each label only ever moves DOWN below labels already
+    # placed near it, so this always finishes.
     for i in sorted(range(len(items)), key=lambda k: -xy[k, 1]):
         ly = xy[i, 1]
-        moved = True
-        while moved:
-            moved = False
-            for j, oy in label_y.items():
-                if abs(xy[i, 0] - xy[j, 0]) < 0.45 * xr and abs(ly - oy) < step:
-                    ly = oy - step
-                    moved = True
+        for j, oy in sorted(label_y.items(), key=lambda kv: -kv[1]):
+            if abs(xy[i, 0] - xy[j, 0]) < 0.45 * xr and ly > oy - step:
+                ly = oy - step
         label_y[i] = ly
     for i, t in enumerate(items):
         x, y = xy[i]
