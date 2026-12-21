@@ -3,6 +3,16 @@
 #   powershell -ExecutionPolicy Bypass -File setup\setup_windows.ps1
 $ErrorActionPreference = "Stop"
 
+# Windows PowerShell doesn't stop when a program like pip fails, so we check each step ourselves.
+function Stop-IfFailed($what, $advice) {
+  if ($LASTEXITCODE -ne 0) {
+    Write-Host ""
+    Write-Host "FAILED: $what" -ForegroundColor Red
+    Write-Host $advice
+    exit 1
+  }
+}
+
 Set-Location (Join-Path $PSScriptRoot "..")
 $KitDir = (Get-Location).Path
 $Model = if ($env:WORKSHOP_MODEL) { $env:WORKSHOP_MODEL } else { "qwen2.5:7b" }
@@ -29,9 +39,11 @@ if (-not $Python) {
 
 Write-Host "== 2/5  Creating the workshop environment (.venv) =="
 & $Python @PyArgs -m venv .venv
+Stop-IfFailed "creating the .venv folder" "Delete the .venv folder and run this script again."
 $VenvPy = Join-Path $KitDir ".venv\Scripts\python.exe"
-& $VenvPy -m pip install --upgrade pip
 & $VenvPy -m pip install -r setup\requirements.txt
+Stop-IfFailed "installing the Python packages (CrewAI, JupyterLab...)" ("If you see 'connection forcibly closed' or 'Max retries exceeded', this network blocks the public Python package index (PyPI). " +
+  "On a company network, ask IT for the approved package mirror and run: .venv\Scripts\python.exe -m pip install -r setup\requirements.txt --index-url <mirror URL>. Otherwise, use another network or computer.")
 
 Write-Host "== 3/5  Checking Ollama =="
 if (-not (Get-Command ollama -ErrorAction SilentlyContinue)) {
@@ -41,6 +53,7 @@ if (-not (Get-Command ollama -ErrorAction SilentlyContinue)) {
 
 Write-Host "== 4/5  Downloading the AI model $Model (about 4.7 GB for qwen2.5:7b) =="
 ollama pull $Model
+Stop-IfFailed "downloading the AI model" "Check that the Ollama app is running and that you're online, then run this script again."
 
 Write-Host "== 5/5  Creating the start button =="
 @"
