@@ -2,7 +2,6 @@
 __pycache__/
 .ipynb_checkpoints/
 .pytest_cache/
-start_workshop.command
 start_workshop.bat
 .DS_Store
 crew_journal.json
@@ -10,3 +9,4 @@ crew_journal.json
 setup/_check_journal.json
 .uv/
 .ollama/
+.ollama-server.log

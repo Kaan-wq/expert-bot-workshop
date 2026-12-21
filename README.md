@@ -2,17 +2,18 @@
 
 A self-guided, ~3-hour workshop where a complete beginner (built for a 16–17-year-old who has never written code) builds a **crew of AI agents with CrewAI** that plans a weekend trip for 4 friends on a 200 € budget, and watches the agents work in a live **pixel-art office**.
 
-![The five levels](assets/journey.svg)
+![The six levels](assets/journey.svg)
 
 Each level adds one of the key ideas behind real agentic systems:
 
 | Level | Notebook | Big idea | What he builds |
 |---|---|---|---|
 | 1 | `level1_roleplay.ipynb` | 🎭 **Role-play** | a generic assistant vs a specialist with a real backstory |
-| 2 | `level2_crew.ipynb` | 🎯 **Focus** + 🤝 **Cooperation** | researcher, budget officer, planner and critic passing work along and asking each other for help |
+| 2 | `level2_crew.ipynb` | 🎯 **Focus** + 🤝 **Cooperation** | researcher, budget officer, planner and critic passing work along and asking each other for help; the plan becomes a trip card |
 | 3 | `level3_tools.ipynb` | 🔧 **Tools** | web search, plus his own calculator tool |
-| 4 | `level4_guardrails.ipynb` | 🛡️ **Guardrails** | a budget check in code, and a safety rule in plain words |
-| 5 | `level5_memory.ipynb` | 🧠 **Memory** | a coach that writes lessons, so trip 2 is better than trip 1 |
+| 4 | `level4_guardrails.ipynb` | 🛡️ **Guardrails** | a budget check in code, a safety rule in plain words, then *hacker mode*: he tries to fool the AI judge and fixes the rule |
+| 5 | `level5_memory.ipynb` | 🧠 **Memory** | a coach that writes lessons; trip 1 and trip 2 side by side; his certificate |
+| ⭐ | `level6_boss.ipynb` | **Boss level** | he designs his own 3-agent crew for a mission he chooses (match preview, game review…) and earns the gold certificate |
 
 Every exercise is fill-in-the-blank with an instant ✅ / ❌ check and a 💡 hint, and every crew run plays out in the pixel office (agents typing, tool bubbles, papers flying between desks, guardrail shields turning ✓ or ✗). A 🚩 checkpoint ends each level: a 5-minute chat with you.
 
@@ -37,7 +38,7 @@ Use a laptop with **16 GB of RAM if possible** (8 GB works with the smaller mode
 5. **Move `solutions/` off his laptop.** It holds the solved version of every notebook.
 6. Print [`docs/student_guide.md`](docs/student_guide.md).
 
-**On the day:** open Ollama, then double-click `start_workshop.command` (Mac) or `start_workshop.bat` (Windows).
+**On the day:** double-click `start_workshop.command` (Mac; or `bash start_workshop.command` on Linux). It starts Ollama with the model kept inside the folder, opens JupyterLab, and stops Ollama again when you close it (Ctrl+C or close the window). On Windows: open Ollama, then double-click `start_workshop.bat`.
 
 ### Choosing the model
 
@@ -54,7 +55,7 @@ From the repo folder, after closing JupyterLab:
 - macOS / Linux: `bash setup/cleanup_mac_linux.sh`
 - Windows: `powershell -ExecutionPolicy Bypass -File setup\cleanup_windows.ps1`
 
-This removes everything the workshop created: `.venv`, CrewAI's files, the crew journal, the start button, the small key file CrewAI keeps in the user profile, and the AI model (add `--keep-model` / `-KeepModel` to keep it). It then lists what's left and how to remove it: the Ollama app (which starts at login), pip's cache, Python, and the folder itself.
+This removes everything the workshop created: `.venv`, `.uv`, `.ollama`, CrewAI's files, the crew journal, the small key file CrewAI keeps in the user profile, and the AI model (add `--keep-model` / `-KeepModel` to keep it). It then lists what's left and how to remove it: the Ollama app (which starts at login), pip's cache, Python, and the folder itself.
 
 ## Running the day
 
@@ -64,10 +65,11 @@ This removes everything the workshop created: `.venv`, CrewAI's files, the crew 
 | 0:30 | 2. Crew | "What did the critic catch? Did the planner ask anyone for help?" |
 | 1:10 | Break | |
 | 1:20 | 3. Tools | "Why does the docstring matter? Why does the calculator check its input?" |
-| 1:55 | 4. Guardrails | "Why are money rules in code, and safety rules in words?" (a good moment to show your Lynx slide) |
-| 2:30 | 5. Memory | "What did the crew learn between trip 1 and trip 2?" |
+| 1:55 | 4. Guardrails | "Why are money rules in code, and safety rules in words? How did you fool the AI judge?" (a good moment to show your Lynx slide) |
+| 2:35 | 5. Memory | "What did the crew learn between trip 1 and trip 2?" |
+| 3:10 | ⭐ Boss level | "Explain the six ideas on your certificate" (optional: only if there's time) |
 
-Crew runs take **1 to 3 minutes** on a laptop CPU: the office keeps it watchable, and each notebook tells him to read ahead while it runs. Running late? Levels 1–4 already cover five of the six ideas.
+Crew runs take **1 to 3 minutes** on a laptop CPU: the office keeps it watchable, and each notebook tells him to read ahead while it runs. Running late? Levels 1–4 already cover five of the six ideas, and the boss level is a bonus.
 
 | If… | Then… |
 |---|---|
@@ -82,7 +84,8 @@ Crew runs take **1 to 3 minutes** on a laptop CPU: the office keeps it watchable
 ## For reviewers and contributors
 
 ```
-├── level1…level5_*.ipynb   ← generated: edit tools/build_notebooks.py instead
+├── level1…level6_*.ipynb   ← generated: edit tools/build_notebooks.py instead
+├── start_workshop.command  ← the one-click start (Mac/Linux)
 ├── solutions/              ← generated solved copies
 ├── tools/build_notebooks.py← single source of truth for all notebook content
 ├── workshop/               ← what `from workshop import *` gives the notebooks
@@ -99,7 +102,7 @@ Crew runs take **1 to 3 minutes** on a laptop CPU: the office keeps it watchable
 ```
 
 - **Change the content:** edit `tools/build_notebooks.py`, then run `python tools/build_notebooks.py`.
-- **Test:** `pip install -r tests/requirements.txt && pytest -q`. A fake Ollama server stands in for the model and behaves like an obedient one (it calls each tool once, asks a coworker when delegation is on, and answers with a budget line). The tests run all ten notebooks end to end, check that every ✅ passes in the solutions, that the student versions never crash on an unfilled blank, and that the office sees tool use, delegation and guardrail events from a real CrewAI run. CI runs them on Linux, Windows and macOS.
+- **Test:** `pip install -r tests/requirements.txt && pytest -q`. A fake Ollama server stands in for the model and behaves like an obedient one (it calls each tool once, asks a coworker when delegation is on, and answers with a budget line). The tests run all twelve notebooks end to end, check that every ✅ passes in the solutions, that the student versions never crash on an unfilled blank, and that the office sees tool use, delegation and guardrail events from a real CrewAI run. CI runs them on Linux, Windows and macOS.
 - **What the tests can't tell you:** how a real model behaves. That's what `setup/check_setup.py` is for, on the real laptop.
 - **Design notes:**
   - `run_crew` starts the crew in a worker thread, because CrewAI refuses to start a crew from inside Jupyter's async event loop.

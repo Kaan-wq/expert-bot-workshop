@@ -37,8 +37,8 @@ def _text(nb):
     return "\n".join(out)
 
 
-def test_there_are_five_levels_and_five_solutions():
-    assert len(STUDENT) == 5 and len(SOLUTIONS) == 5
+def test_there_are_six_levels_and_six_solutions():
+    assert len(STUDENT) == 6 and len(SOLUTIONS) == 6
 
 
 @pytest.mark.parametrize("path", SOLUTIONS, ids=os.path.basename)

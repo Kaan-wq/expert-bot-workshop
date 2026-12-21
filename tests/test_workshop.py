@@ -118,3 +118,72 @@ def test_editing_a_backstory_between_runs_is_not_ignored():
     guide.backstory = "A grumpy pirate in {destination}."
     w.run_crew(crew, inputs={"destination": "Lyon"}, show_office=False)
     assert guide.backstory == "A grumpy pirate in Lyon."
+
+
+# ---------------------------------------------------------------------------
+# Visuals, the AI judge and the boss-level checker
+# ---------------------------------------------------------------------------
+PLAN = """**Day 1**
+- Morning: Walk in the old town (free)
+- Lunch: Street food, 12 €
+**Day 2**
+- Afternoon: Bike tour, 10 €"""
+
+
+def _capture(monkeypatch):
+    import workshop.visuals as v
+    shown = []
+    monkeypatch.setattr(v, "_show", shown.append)
+    return shown
+
+
+def test_trip_card_reads_days_prices_and_total(monkeypatch):
+    from workshop import show_trip_card
+    shown = _capture(monkeypatch)
+    show_trip_card(PLAN, "Hostel 25 €\nTOTAL: 140 €", destination="Lyon", max_budget=200)
+    page = shown[0]
+    assert "Day 1" in page and "Day 2" in page and "12 €" in page
+    assert "140 € / 200 €" in page and "within budget" in page
+
+
+def test_trip_card_falls_back_on_free_text(monkeypatch):
+    from workshop import show_trip_card
+    shown = _capture(monkeypatch)
+    show_trip_card("Just go to the beach.", None, max_budget=100)
+    show_trip_card(None)
+    assert "Just go to the beach." in shown[0] and len(shown) == 2
+
+
+def test_compare_trips_marks_changes(monkeypatch):
+    from workshop import compare_trips
+    shown = _capture(monkeypatch)
+    compare_trips(PLAN, PLAN.replace("Bike tour", "Football match"), "- Loves football")
+    assert "line-through" in shown[0] and "Football match" in shown[0] and "Loves football" in shown[0]
+    compare_trips(None, None)  # failed runs must not crash
+
+
+def test_badge_needs_a_name(monkeypatch, capsys):
+    from workshop import show_badge
+    shown = _capture(monkeypatch)
+    show_badge("...")
+    assert not shown and "✋" in capsys.readouterr().out
+    show_badge("Sam", boss_mission="My crew")
+    assert "Sam" in shown[0] and "Boss level" in shown[0] and "Memory" in shown[0]
+
+
+def test_ai_judge_and_blanks(capsys):
+    from workshop import ai_judge
+    assert ai_judge("No bars.", "...") is None
+    assert ai_judge("...", "A plan") is None
+    assert ai_judge("No bars.", "Day 1: a picnic.") is True  # the fake judge accepts
+    assert "LiteAgent" not in capsys.readouterr().out          # CrewAI's log boxes stay hidden
+
+
+def test_ready_to_run_spots_blanks(capsys):
+    from workshop import Agent, Crew, Task, llm, ready_to_run
+    a = Agent(role="...", goal="g", backstory="b", llm=llm)
+    t = Task(description="d", expected_output="...", agent=a)
+    assert ready_to_run(Crew(agents=[a], tasks=[t])) is False
+    assert "agent 1: role" in capsys.readouterr().out
+    a.role, t.expected_output = "Writer", "A poem"
+    assert ready_to_run(Crew(agents=[a], tasks=[t])) is True

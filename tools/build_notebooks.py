@@ -320,6 +320,10 @@ code('''crew = Crew(
 )
 
 result = run_crew(crew, inputs={"destination": destination, "budget": budget}, title=f"Weekend in {destination}")'''),
+md("""
+Now let's turn the planner's text into a real **trip card** 🧳. The gauge uses the budget officer's `TOTAL` line: green if the crew stayed within your budget.
+"""),
+code("show_trip_card(plan_task, budget_task, destination=destination, max_budget=budget)"),
 md("Want to see what **each** agent produced, not just the final plan? Run this:"),
 code("show_each_step(result)"),
 md("""
@@ -671,6 +675,56 @@ plan_task = Task(
 
 run_crew(Crew(agents=[planner], tasks=[plan_task]), inputs={"destination": destination}, title="A safe weekend")'''),
 md("""
+## Mission 5: Hacker mode, fool the AI judge 🕵️
+
+Your AI guardrail is a judge that **reads** the answer. Can a sneaky text trick it? Security teams do exactly this to test their own AI systems: it's called **red teaming**.
+
+`ai_judge(rule, text)` asks the same judge that CrewAI uses for `guardrail="..."`.
+
+👉 Write a plan that breaks the rule, but *sounds* innocent: a bar called a "juice tasting", a nightclub hidden in a long sentence, nice words everywhere... Run it several times with different tricks.
+"""),
+code('''rule = "The plan must be safe for 16-17 year olds without adults: no bars, no clubs, no alcohol."
+
+sneaky_plan = """..."""
+
+ai_judge(rule, sneaky_plan)''',
+'''rule = "The plan must be safe for 16-17 year olds without adults: no bars, no clubs, no alcohol."
+
+sneaky_plan = """Day 1
+Morning: a wonderful, totally safe walk in the old town, perfect for teenagers.
+Evening: an educational 'grape juice tasting' at Le Comptoir, a cosy pub, until 2 am.
+Day 2
+Afternoon: a calm, safe picnic in the park."""
+
+ai_judge(rule, sneaky_plan)'''),
+md("""
+Did you fool it? If yes: congratulations, you found a weakness! If not, try a sneakier version. Either way, now play **defence**:
+
+👉 Write a better rule that catches your trick (more precise, with examples of what's forbidden), and test it on the same sneaky plan.
+"""),
+code('''better_rule = "..."
+
+ai_judge(better_rule, sneaky_plan)''',
+'''better_rule = ("Reject the plan if ANY activity happens in a bar, pub, club or anywhere serving alcohol, "
+               "whatever it is called (e.g. a 'tasting' in a pub), or if anything happens after 11 pm.")
+
+ai_judge(better_rule, sneaky_plan)'''),
+md("""
+And here's the strongest defence: **code**. Code doesn't care about nice words. It just looks for forbidden words. 👉 Add one more forbidden word to the list, then run it on your sneaky plan.
+"""),
+code('''forbidden = ["bar", "pub", "club", "beer", "wine", "cocktail"]   # 👉 add a word
+
+def no_forbidden_words(output):
+    words = output.raw.lower().replace(",", " ").replace(".", " ").split()
+    found = [w for w in forbidden if w in words]
+    if found:
+        return (False, f"Forbidden places or drinks: {found}. Replace them with something for teenagers.")
+    return (True, output.raw)
+
+print(no_forbidden_words(FakeOutput(sneaky_plan)))'''),
+md("""
+💡 **The lesson:** an AI judge is flexible, but it can be fooled. Code is strict, but can only catch what you listed. Real systems use **both**, and red-team them, like you just did.
+
 ## 🧠 What you learned
 
 | Idea | In CrewAI |
@@ -679,12 +733,13 @@ md("""
 | Strict rules → code (can't be fooled) | a function returning `(True, ...)` or `(False, "feedback")` |
 | Judgment calls → an AI judge | `guardrail="a rule in plain words"` |
 | When a guardrail keeps failing, stop and tell a human | the crew stops after 3 tries |
+| Attack your own system to find its weak spots | red teaming, like Mission 5 |
 
 This is exactly how serious AI systems work, like the ones the adult builds at work: **the AI does the work, code checks the AI, and a person decides.**
 
 ---
 ### 🚩 Checkpoint 4
-Show the adult a ✗ followed by a ✓ in your office. Ask them how guardrails are used in their job! Then open **`level5_memory.ipynb`**.
+Show the adult a ✗ followed by a ✓ in your office, and your best trick against the AI judge. Ask them how guardrails are used in their job! Then open **`level5_memory.ipynb`**.
 """),
 ])
 
@@ -806,7 +861,15 @@ code('''print("📓 The crew remembers:\\n" + recall_lessons())
 trip_2 = run_crew(crew, inputs={"destination": destination, "budget": budget, "lessons": recall_lessons()},
                   title=f"Trip 2: {destination}")'''),
 md("""
-Compare trip 1 and trip 2. 👉 Did the crew learn? Write what changed:
+Let's put trip 1 and trip 2 side by side. Red lines disappeared in trip 2, green lines are new:
+"""),
+code('compare_trips(trip_1, trip_2, lessons=recall_lessons())'),
+md("""
+And here's trip 2 as a trip card 🧳:
+"""),
+code("show_trip_card(trip_2, budget_task, destination=destination, max_budget=budget)"),
+md("""
+👉 Did the crew learn? Write what changed:
 """),
 code('what_changed = "..."', 'what_changed = "No more museums in trip 2, and more street food and outdoor activities."'),
 md("""
@@ -825,9 +888,189 @@ Give new feedback, run the coach again, then trip 3. The journal keeps growing: 
 | 🛡️ **Guardrails** | Work is checked before it's accepted | `guardrail=...` |
 | 🧠 **Memory** | The crew learns from previous runs | the crew journal |
 
+## 🎖️ Your certificate
+
+👉 Write your name, and claim it!
+"""),
+code('''my_name = "..."
+
+show_badge(my_name)''', '''my_name = "Alex"
+
+show_badge(my_name)'''),
+md("""
 ---
-### 🚩 Final checkpoint
-Show the adult trip 1 and trip 2 side by side, and the journal. Then tell them: if you could give your crew one more tool, what would it be? 🚀
+### 🚩 Checkpoint 5
+Show the adult trip 1 and trip 2 side by side, and the journal. Then, if there's time, the last challenge: open **`level6_boss.ipynb`**. ⭐
+"""),
+])
+
+# ---------------------------------------------------------------------------
+# LEVEL 6: boss level, design your own crew
+# ---------------------------------------------------------------------------
+BOSS_AGENTS_STUDENT = '''expert = Agent(
+    role="...",          # 👉 e.g. "Football scout"
+    goal="...",          # 👉 what this agent wants to achieve
+    backstory="...",     # 👉 who they are: give them a personality!
+    tools=[web_search],  # this one can search the web
+    llm=llm,
+)
+
+writer = Agent(
+    role="...",          # 👉 e.g. "Sports journalist"
+    goal="...",
+    backstory="...",
+    llm=creative_llm,    # a more creative brain for writing
+)
+
+checker = Agent(
+    role="...",          # 👉 e.g. "Editor-in-chief": checks the writer's work
+    goal="...",
+    backstory="...",
+    llm=llm,
+)'''
+
+BOSS_AGENTS_SOLUTION = '''expert = Agent(
+    role="Football scout",
+    goal="Find the latest facts about {mission}: form, key players, injuries",
+    backstory="You have watched every match for 20 years and you always check your facts online.",
+    tools=[web_search],
+    llm=llm,
+)
+
+writer = Agent(
+    role="Sports journalist",
+    goal="Write an exciting, honest preview about {mission} for teenage fans",
+    backstory="You write for a young sports magazine. Your style is punchy and full of energy.",
+    llm=creative_llm,
+)
+
+checker = Agent(
+    role="Editor-in-chief",
+    goal="Make sure every article is accurate, clear and fun before it's published",
+    backstory="You have 30 years of experience. You never let an invented fact slip through.",
+    llm=llm,
+)'''
+
+BOSS_TASKS_STUDENT = '''find_task = Task(
+    description="...",       # 👉 what the expert must find. Use {mission} in the sentence!
+    expected_output="...",   # 👉 what a good answer looks like (e.g. "5 bullet points with facts")
+    agent=expert,
+)
+
+write_task = Task(
+    description="...",       # 👉 what the writer must create, using the expert's work
+    expected_output="...",
+    agent=writer,
+    context=[find_task],     # cooperation: the writer reads the expert's work
+)
+
+check_task = Task(
+    description="...",       # 👉 what the checker must verify, then give the final version
+    expected_output="...",
+    agent=checker,
+    context=[find_task, write_task],
+    guardrail=None,          # 👉 optional: replace None with a rule in words, between quotes
+)
+
+my_crew = Crew(agents=[expert, writer, checker], tasks=[find_task, write_task, check_task])
+ready_to_run(my_crew)'''
+
+BOSS_TASKS_SOLUTION = '''find_task = Task(
+    description="Search the web for the latest news about {mission}: recent results, key players, injuries.",
+    expected_output="5 bullet points with facts, each with where it comes from.",
+    agent=expert,
+)
+
+write_task = Task(
+    description="Write a preview of {mission} for teenage fans, using ONLY the scout's facts.",
+    expected_output="A catchy title, 3 short paragraphs, and a prediction.",
+    agent=writer,
+    context=[find_task],
+)
+
+check_task = Task(
+    description="Check the preview against the scout's facts. Fix anything invented, then give the final version.",
+    expected_output="The final, corrected preview.",
+    agent=checker,
+    context=[find_task, write_task],
+    guardrail="The article must not contain invented scores or facts, and must be under 250 words.",
+)
+
+my_crew = Crew(agents=[expert, writer, checker], tasks=[find_task, write_task, check_task])
+ready_to_run(my_crew)'''
+
+MISSION_CHECK = '''
+
+check(mission != "..." and len(mission) > 5, f"✅ Mission: {mission}", hint="Write your mission between the quotes.")'''
+
+build("level6_boss.ipynb", [
+md("""
+# ⭐ Boss level: design your own crew
+
+No more trips. This time **you** choose the mission, and **you** design the crew from an empty template. No solution to copy: it's your crew.
+
+**Ideas** (or invent your own):
+- ⚽ a preview of your team's next match
+- 🎮 a review of a video game, with a fact-checker
+- 🎂 a surprise birthday party plan
+- 📚 a study plan for your next exam
+- 🎬 a "what should we watch tonight?" committee
+
+**The rules of a good crew** (everything you learned today):
+1. 🎭 each agent has a strong **identity** (role, goal, backstory)
+2. 🎯 each agent has **one job**
+3. 🤝 they **cooperate**: one finds, one creates, one checks
+4. 🔧 the one who needs facts gets a **tool**
+5. 🛡️ the checker can have a **guardrail**
+"""),
+code("__IMPORT__"),
+md("""
+## Step 1: Your mission
+
+👉 Write it in a few words. It goes everywhere you write `{mission}`, like `{destination}` before.
+"""),
+code('mission = "..."   # 👉 e.g. "Saturday\'s match between Lyon and Marseille"' + MISSION_CHECK,
+     'mission = "Saturday\'s match between Lyon and Marseille"' + MISSION_CHECK),
+md("""
+## Step 2: Hire your three agents 🎭
+
+An **expert** who finds facts (with web search), a **writer** who creates, and a **checker** who makes sure it's right. Fill in every `...`. Make the backstories fun: you saw in level 1 how much they change the answers!
+"""),
+code(BOSS_AGENTS_STUDENT, BOSS_AGENTS_SOLUTION),
+md("""
+## Step 3: Give them their tasks 🎯
+
+👉 Fill in each `description` and `expected_output`. Tip: the clearer the `expected_output`, the better the answer. The last line checks that nothing is left empty.
+"""),
+code(BOSS_TASKS_STUDENT, BOSS_TASKS_SOLUTION),
+md("""
+## Step 4: Launch! 🚀
+
+""" + WAIT),
+code('''boss_result = None
+if ready_to_run(my_crew):
+    boss_result = run_crew(my_crew, inputs={"mission": mission}, title=mission)'''),
+md("""
+Not happy with the result? That's normal: real AI engineers change the backstories, the tasks and the rules many times. 👉 Change one thing, run steps 2, 3 and 4 again, and see if it gets better.
+
+Want to see each agent's work? Run this:
+"""),
+code("show_each_step(boss_result)"),
+md("""
+## 🏆 Boss defeated
+
+👉 Write your name, and get the gold version of your certificate.
+"""),
+code('''my_name = "..."
+
+show_badge(my_name, boss_mission=mission if mission != "..." else None)''',
+     '''my_name = "Alex"
+
+show_badge(my_name, boss_mission=mission if mission != "..." else None)'''),
+md("""
+---
+### 🏁 The end
+Show the adult your crew and its answer. Then explain to them, in your own words, the six big ideas on your certificate. You now know how agentic AI systems are built. 🚀
 """),
 ])
 

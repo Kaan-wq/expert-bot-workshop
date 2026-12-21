@@ -19,7 +19,7 @@ No coding experience needed: you'll learn it on the way. You can't break anythin
 
 Open the levels in order from the file list on the left.
 
-## The five levels
+## The six levels
 
 | Level | Time | Big idea | 🚩 Checkpoint |
 |---|---|---|---|
@@ -27,8 +27,9 @@ Open the levels in order from the file list on the left.
 | 2. Your crew | 40 min | 🎯 Specialists + 🤝 cooperation | Show what the critic found |
 | Break | 10 min | | |
 | 3. Tools | 35 min | 🔧 Agents can search the web and use your own tools | Show a 🔧 in the office log |
-| 4. Guardrails | 35 min | 🛡️ Check the work before you trust it | Show a ✗ followed by a ✓ |
-| 5. Memory | 35 min | 🧠 A crew that learns from your feedback | Compare trip 1 and trip 2 |
+| 4. Guardrails | 40 min | 🛡️ Check the work before you trust it, then try to fool the AI judge | Show a ✗ followed by a ✓, and your best trick |
+| 5. Memory | 35 min | 🧠 A crew that learns from your feedback | Compare trip 1 and trip 2, get your certificate |
+| ⭐ Boss level | 30 min | Design your own crew, for your own mission | Explain the six ideas on your certificate |
 
 ## Mini glossary
 
@@ -42,6 +43,7 @@ Open the levels in order from the file list on the left.
 | Tool | A Python function an agent can decide to use: web search, a calculator… |
 | Guardrail | A check on an agent's work. If it fails, the agent gets feedback and tries again. |
 | Memory | Lessons saved after a run, and given to the crew next time. |
+| Red teaming | Attacking your own AI system on purpose, to find its weak spots before others do. |
 
 ## If you're stuck
 

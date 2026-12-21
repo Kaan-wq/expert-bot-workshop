@@ -15,8 +15,9 @@ KEEP_MODEL=0
 removed() { echo "🧹 removed: $1"; }
 remove() { if [ -e "$1" ]; then rm -rf "$1" && removed "$1"; fi; }
 
-echo "== Stopping the workshop (JupyterLab started from this folder) =="
-pkill -f "$KIT_DIR/.venv/bin/" 2>/dev/null && echo "stopped" || echo "nothing running"
+echo "== Stopping the workshop (JupyterLab and Ollama started from this folder) =="
+pkill -f "$KIT_DIR/.venv/bin/" 2>/dev/null && echo "stopped JupyterLab" || echo "JupyterLab not running"
+pkill -f "ollama serve" 2>/dev/null && echo "stopped Ollama" || true
 
 echo "== Workshop files in $KIT_DIR =="
 remove "$KIT_DIR/.venv"
@@ -27,7 +28,7 @@ remove "$KIT_DIR/solutions/.crewai"
 remove "$KIT_DIR/crew_journal.json"
 remove "$KIT_DIR/solutions/crew_journal.json"
 remove "$KIT_DIR/setup/_check_journal.json"
-remove "$KIT_DIR/start_workshop.command"
+remove "$KIT_DIR/.ollama-server.log"
 find "$KIT_DIR" -name ".ipynb_checkpoints" -type d -prune -exec rm -rf {} + 2>/dev/null
 find "$KIT_DIR" -name "__pycache__" -type d -prune -exec rm -rf {} + 2>/dev/null
 

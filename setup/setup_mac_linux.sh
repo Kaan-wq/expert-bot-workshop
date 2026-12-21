@@ -49,19 +49,23 @@ if ! command -v ollama >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "== 4/5  Downloading the AI model $MODEL (about 4.7 GB for qwen2.5:7b) =="
+echo "== 4/5  Downloading the AI model $MODEL into this folder (about 4.7 GB for qwen2.5:7b) =="
+export OLLAMA_MODELS="$KIT_DIR/.ollama"
+TEMP_OLLAMA=""
+if ! curl -s http://localhost:11434/api/tags >/dev/null 2>&1; then
+  ollama serve >"$KIT_DIR/.ollama-server.log" 2>&1 &
+  TEMP_OLLAMA=$!
+  for _ in $(seq 1 30); do curl -s http://localhost:11434/api/tags >/dev/null 2>&1 && break; sleep 1; done
+fi
 ollama pull "$MODEL"
+[ -n "$TEMP_OLLAMA" ] && kill "$TEMP_OLLAMA" 2>/dev/null
 
-echo "== 5/5  Creating the start button =="
-cat > start_workshop.command <<EOF
-#!/usr/bin/env bash
-cd "$KIT_DIR"
-source .venv/bin/activate
-jupyter lab level1_roleplay.ipynb
-EOF
+echo "== 5/5  Making the start button double-clickable =="
 chmod +x start_workshop.command
 
 echo
-echo "Done! Now check the laptop with a real dry run (a few minutes):"
+echo "Done! Now check the laptop with a real dry run (a few minutes, Ollama must be running:"
+echo "start it with: OLLAMA_MODELS=\"$KIT_DIR/.ollama\" ollama serve   in another window):"
 echo "   source .venv/bin/activate && python setup/check_setup.py"
 echo "On the day, double-click start_workshop.command (or run: bash start_workshop.command)."
+echo "It starts Ollama by itself and opens the workshop."
