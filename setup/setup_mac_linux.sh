@@ -7,26 +7,41 @@ cd "$(dirname "$0")/.."
 KIT_DIR="$(pwd)"
 MODEL="${WORKSHOP_MODEL:-qwen2.5:7b}"
 
-echo "== 1/5  Finding Python 3.10 to 3.13 (CrewAI doesn't support 3.14 yet) =="
-PY=""
-for candidate in "${PYTHON:-}" python3.12 python3.13 python3.11 python3.10 python3; do
-  [ -z "$candidate" ] && continue
-  if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c 'import sys; sys.exit(0 if (3,10) <= sys.version_info[:2] <= (3,13) else 1)'; then
-    PY="$candidate"; break
+if command -v uv >/dev/null 2>&1; then
+  # Clean mode: uv puts Python 3.12 AND every package inside this folder (.uv/ and .venv/).
+  # Nothing is installed on the system; the cleanup script deletes both folders.
+  echo "== 1/5  Using uv: Python 3.12 goes inside this folder =="
+  export UV_PYTHON_INSTALL_DIR="$KIT_DIR/.uv/python"
+  export UV_CACHE_DIR="$KIT_DIR/.uv/cache"
+  export UV_PYTHON_PREFERENCE=only-managed
+  export UV_PYTHON_BIN_DIR="$KIT_DIR/.uv/bin"   # never put python shortcuts in ~/.local/bin
+  echo "== 2/5  Creating the workshop environment (.venv) =="
+  uv venv --python 3.12 .venv                    # downloads Python 3.12 into .uv/python
+  uv pip install --python .venv/bin/python -r setup/requirements.txt
+  # shellcheck disable=SC1091
+  source .venv/bin/activate
+else
+  echo "== 1/5  Finding Python 3.10 to 3.13 (CrewAI doesn't support 3.14 yet) =="
+  echo "(Tip: install uv first, e.g. 'brew install uv', to keep Python inside this folder.)"
+  PY=""
+  for candidate in "${PYTHON:-}" python3.12 python3.13 python3.11 python3.10 python3; do
+    [ -z "$candidate" ] && continue
+    if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c 'import sys; sys.exit(0 if (3,10) <= sys.version_info[:2] <= (3,13) else 1)'; then
+      PY="$candidate"; break
+    fi
+  done
+  if [ -z "$PY" ]; then
+    echo "No Python between 3.10 and 3.13 found. Easiest: 'brew install uv' (or see https://docs.astral.sh/uv/), then run this again."
+    exit 1
   fi
-done
-if [ -z "$PY" ]; then
-  echo "No Python between 3.10 and 3.13 found. Install Python 3.12 from https://www.python.org/downloads/ and run this again."
-  exit 1
+  "$PY" --version
+  echo "== 2/5  Creating the workshop environment (.venv) =="
+  "$PY" -m venv .venv
+  # shellcheck disable=SC1091
+  source .venv/bin/activate
+  python -m pip install --upgrade pip
+  pip install -r setup/requirements.txt
 fi
-"$PY" --version
-
-echo "== 2/5  Creating the workshop environment (.venv) =="
-"$PY" -m venv .venv
-# shellcheck disable=SC1091
-source .venv/bin/activate
-python -m pip install --upgrade pip
-pip install -r setup/requirements.txt
 
 echo "== 3/5  Checking Ollama =="
 if ! command -v ollama >/dev/null 2>&1; then

@@ -20,6 +20,7 @@ pkill -f "$KIT_DIR/.venv/bin/" 2>/dev/null && echo "stopped" || echo "nothing ru
 
 echo "== Workshop files in $KIT_DIR =="
 remove "$KIT_DIR/.venv"
+remove "$KIT_DIR/.uv"
 remove "$KIT_DIR/.crewai"
 remove "$KIT_DIR/solutions/.crewai"
 remove "$KIT_DIR/crew_journal.json"
@@ -55,6 +56,10 @@ if [ -d "$HOME/Library/Caches/pip" ] || [ -d "$HOME/.cache/pip" ]; then
   left=1
   echo "• pip's download cache (shared with any other Python project): python3 -m pip cache purge"
 fi
-echo "• Python itself was installed by you: keep it, or uninstall it like any app."
+if command -v uv >/dev/null 2>&1; then
+  left=1
+  echo "• uv (the installer you used): brew uninstall uv   (if you installed it with Homebrew)"
+fi
+echo "• Python: if you used uv, it was inside the folder and is already gone. Otherwise you installed it yourself."
 echo "• The workshop folder itself: delete $KIT_DIR when you no longer need it."
 [ "$left" = 0 ] && echo "✨ Nothing else from the workshop is left."
