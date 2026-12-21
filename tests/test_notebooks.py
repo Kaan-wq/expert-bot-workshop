@@ -1,10 +1,11 @@
 """
-Runs every notebook from top to bottom with the stand-in models:
+Runs every notebook from top to bottom against the fake model:
 - solution notebooks must run with no error at all;
-- student notebooks must only stop where a blank (...) is left on purpose.
+- student notebooks must never crash on a blank left unfilled.
 """
 import glob
 import os
+import re
 
 import nbformat
 import pytest
@@ -27,33 +28,43 @@ def _errors(nb):
             for o in c.get("outputs", []) if o.output_type == "error"]
 
 
-def test_there_are_four_levels_and_four_solutions():
-    assert len(STUDENT) == 4 and len(SOLUTIONS) == 4
+def _text(nb):
+    out = []
+    for c in nb.cells:
+        for o in c.get("outputs", []):
+            out.append("".join(o.get("text", "")))
+            out.append(str(o.get("data", {}).get("text/markdown", "")))
+    return "\n".join(out)
+
+
+def test_there_are_five_levels_and_five_solutions():
+    assert len(STUDENT) == 5 and len(SOLUTIONS) == 5
 
 
 @pytest.mark.parametrize("path", SOLUTIONS, ids=os.path.basename)
 def test_solution_runs_clean(path):
     nb = _run(path, allow_errors=False)
     assert not _errors(nb)
+    text = _text(nb)
+    assert "❌" not in text, "a ✅ check failed in the solution"
+    assert "Final answer" in text, "no crew produced an answer"
 
 
 @pytest.mark.parametrize("path", STUDENT, ids=os.path.basename)
-def test_student_version_runs_without_crashing(path):
+def test_student_version_never_crashes(path):
     nb = _run(path, allow_errors=True)
-    assert _errors(nb) == [], "A blank should give a friendly message, not a crash"
+    assert _errors(nb) == [], "An unfilled blank should give a friendly message, not a crash"
 
 
 @pytest.mark.parametrize("path", STUDENT, ids=os.path.basename)
-def test_student_version_has_blanks_to_fill(path):
+def test_student_version_has_something_to_do(path):
     nb = nbformat.read(path, as_version=4)
-    assert any("..." in c.source for c in nb.cells if c.cell_type == "code")
+    assert any("..." in c.source or "👉" in c.source for c in nb.cells if c.cell_type == "code")
 
 
 @pytest.mark.parametrize("path", STUDENT + SOLUTIONS, ids=os.path.basename)
 def test_images_exist(path):
     nb = nbformat.read(path, as_version=4)
-    import re
-
     for c in nb.cells:
         if c.cell_type == "markdown":
             for img in re.findall(r"\]\(([^)]+\.svg)\)", c.source):

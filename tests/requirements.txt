@@ -2,6 +2,7 @@ pytest
 nbclient
 nbformat
 ipykernel
-ipywidgets
-numpy
-matplotlib
+ipywidgets>=8
+anywidget>=0.9
+crewai>=1.15,<1.16
+ddgs>=9

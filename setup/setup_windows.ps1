@@ -1,22 +1,31 @@
-# Setup for the "Build your own expert bot" workshop — Windows.
-# Run it ONCE, at home, with internet. In PowerShell, from the kit folder:
+# Setup for the "Build your own AI crew" workshop: Windows.
+# Run it ONCE, with internet. In PowerShell, from the repo folder:
 #   powershell -ExecutionPolicy Bypass -File setup\setup_windows.ps1
 $ErrorActionPreference = "Stop"
 
 Set-Location (Join-Path $PSScriptRoot "..")
 $KitDir = (Get-Location).Path
-$LlmModel = if ($env:WORKSHOP_LLM_MODEL) { $env:WORKSHOP_LLM_MODEL } else { "llama3.2:3b" }
-$EmbedModel = if ($env:WORKSHOP_EMBED_MODEL) { $env:WORKSHOP_EMBED_MODEL } else { "all-MiniLM-L6-v2" }
+$Model = if ($env:WORKSHOP_MODEL) { $env:WORKSHOP_MODEL } else { "qwen2.5:7b" }
 
-Write-Host "== 1/5  Checking Python =="
-$py = Get-Command py -ErrorAction SilentlyContinue
-if ($py) { $Python = "py"; $PyArgs = @("-3") } else { $Python = "python"; $PyArgs = @() }
-try {
-  & $Python @PyArgs -c "import sys; assert sys.version_info >= (3,10), 'Python 3.10+ needed'; print('Python', sys.version.split()[0])"
-} catch {
-  Write-Host "Python 3.10+ not found. Install it from https://www.python.org/downloads/ (tick 'Add python.exe to PATH') and run this again."
+Write-Host "== 1/5  Finding Python 3.10 to 3.13 (CrewAI doesn't support 3.14 yet) =="
+$Python = $null
+$PyArgs = @()
+$check = "import sys; sys.exit(0 if (3,10) <= sys.version_info[:2] <= (3,13) else 1)"
+if (Get-Command py -ErrorAction SilentlyContinue) {
+  foreach ($v in @("3.12", "3.13", "3.11", "3.10")) {
+    & py "-$v" -c $check 2>$null
+    if ($LASTEXITCODE -eq 0) { $Python = "py"; $PyArgs = @("-$v"); break }
+  }
+}
+if (-not $Python -and (Get-Command python -ErrorAction SilentlyContinue)) {
+  & python -c $check 2>$null
+  if ($LASTEXITCODE -eq 0) { $Python = "python" }
+}
+if (-not $Python) {
+  Write-Host "No Python between 3.10 and 3.13 found. Install Python 3.12 from https://www.python.org/downloads/ (tick 'Add python.exe to PATH') and run this again."
   exit 1
 }
+& $Python @PyArgs --version
 
 Write-Host "== 2/5  Creating the workshop environment (.venv) =="
 & $Python @PyArgs -m venv .venv
@@ -24,25 +33,24 @@ $VenvPy = Join-Path $KitDir ".venv\Scripts\python.exe"
 & $VenvPy -m pip install --upgrade pip
 & $VenvPy -m pip install -r setup\requirements.txt
 
-Write-Host "== 3/5  Downloading the meaning machine (embedding model, ~90 MB) =="
-& $VenvPy -c "from sentence_transformers import SentenceTransformer as S; S('$EmbedModel'); print('model cached')"
-
-Write-Host "== 4/5  Downloading the local AI model with Ollama (~2 GB) =="
+Write-Host "== 3/5  Checking Ollama =="
 if (-not (Get-Command ollama -ErrorAction SilentlyContinue)) {
   Write-Host "Ollama is not installed. Install it from https://ollama.com/download , open it once, then run this script again."
   exit 1
 }
-ollama pull $LlmModel
+
+Write-Host "== 4/5  Downloading the AI model $Model (about 4.7 GB for qwen2.5:7b) =="
+ollama pull $Model
 
 Write-Host "== 5/5  Creating the start button =="
 @"
 @echo off
 cd /d "$KitDir"
 call .venv\Scripts\activate.bat
-jupyter lab level1_words_as_arrows.ipynb
+jupyter lab level1_roleplay.ipynb
 "@ | Set-Content -Encoding ASCII start_workshop.bat
 
 Write-Host ""
-Write-Host "Done! Now switch the Wi-Fi OFF and run:"
+Write-Host "Done! Now check the laptop with a real dry run (a few minutes):"
 Write-Host "   .venv\Scripts\python.exe setup\check_setup.py"
 Write-Host "On the day, double-click start_workshop.bat"

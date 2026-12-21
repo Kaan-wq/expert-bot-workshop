@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" width="960" height="300" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6A6255"/></marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#C2552E"/></marker>
+    <marker id="ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3E8E5A"/></marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="300" rx="14" fill="#FBF9F4"/>
+  <text x="480" y="36" text-anchor="middle" font-size="20" font-weight="700" fill="#14181F">The work is checked before anyone uses it</text>
+  <rect x="30" y="70" width="200" height="110" rx="12" fill="#FFFFFF" stroke="#2A6F97" stroke-width="3"/>
+  <text x="130" y="112" text-anchor="middle" font-size="19" font-weight="700" fill="#14181F">Agent</text>
+  <text x="130" y="140" text-anchor="middle" font-size="15" fill="#4A5361">"TOTAL: 240 €"</text>
+  <rect x="330" y="70" width="240" height="110" rx="12" fill="#FFFFFF" stroke="#14181F" stroke-width="3"/>
+  <text x="450" y="106" text-anchor="middle" font-size="19" font-weight="700" fill="#14181F">Guardrail</text>
+  <text x="450" y="134" text-anchor="middle" font-size="15" fill="#4A5361">your Python function,</text>
+  <text x="450" y="154" text-anchor="middle" font-size="15" fill="#4A5361">or a rule in plain words</text>
+  <rect x="680" y="70" width="250" height="110" rx="12" fill="#3E8E5A"/>
+  <text x="805" y="112" text-anchor="middle" font-size="19" font-weight="700" fill="#FBF9F4">✓ Accepted</text>
+  <text x="805" y="140" text-anchor="middle" font-size="15" fill="#E3F2E7">goes to the next agent</text>
+  <line x1="232" y1="125" x2="326" y2="125" stroke="#6A6255" stroke-width="3" marker-end="url(#g)"/>
+  <line x1="572" y1="125" x2="676" y2="125" stroke="#3E8E5A" stroke-width="3" marker-end="url(#ok)"/>
+  <path d="M450,182 L450,232 L130,232 L130,186" fill="none" stroke="#C2552E" stroke-width="3" stroke-dasharray="9 6" marker-end="url(#r)"/>
+  <text x="290" y="258" text-anchor="middle" font-size="15" font-weight="700" fill="#C2552E">✗ rejected: "240 € is over the 200 € budget", redo it</text>
+  <rect x="680" y="210" width="250" height="64" rx="12" fill="#FFFFFF" stroke="#C2552E" stroke-width="2.5" stroke-dasharray="7 5"/>
+  <text x="805" y="238" text-anchor="middle" font-size="15" font-weight="700" fill="#14181F">Still wrong after 3 tries?</text>
+  <text x="805" y="260" text-anchor="middle" font-size="14" fill="#4A5361">the crew stops: no wrong answer</text>
+</svg>
