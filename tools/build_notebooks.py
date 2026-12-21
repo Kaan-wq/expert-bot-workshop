@@ -47,6 +47,13 @@ def build(name, cells):
         nbf.write(nb, os.path.join(folder, name))
 
 
+DEST_STUDENT = '''destination = "..."   # 👉 write YOUR city between the quotes (the same as in level 1)
+budget = 200
+
+check(destination != "...", f"✅ The crew is heading to {destination}!",
+      hint='Write a city between the quotes, e.g. destination = "Barcelona"')'''
+DEST_SOLUTION = DEST_STUDENT.replace('destination = "..."', 'destination = "Lyon"')
+
 WAIT = "⏳ A run takes a minute or two on this laptop. While it runs, watch the office, then read the next box."
 
 # The three trip specialists, shared by levels 2 to 5 (written out in full in level 2).
@@ -121,8 +128,8 @@ A **variable** is a name for a value: `name = value`. Text goes between quotes.
 
 👉 Where will your crew send you? Replace the `...` with a city (keep the quotes), then run.
 """),
-code('destination = "..."\nprint(f"Our crew will plan a weekend in {destination}!")',
-     'destination = "Lyon"\nprint(f"Our crew will plan a weekend in {destination}!")'),
+code('destination = "..."   # 👉 write YOUR city between the quotes\nprint(f"Our crew will plan a weekend in {destination}!")',
+     'destination = "Lyon"   # 👉 write YOUR city between the quotes\nprint(f"Our crew will plan a weekend in {destination}!")'),
 md("""
 The `f` before the quotes lets you put a variable inside a text with `{ }`. CrewAI uses the same trick.
 
@@ -265,7 +272,7 @@ One agent doing everything is like one person running a whole restaurant: possib
 - **Cooperation**: agents pass their work to each other, check each other's work, and can ask each other for help.
 """),
 code("__IMPORT__"),
-code('destination = "Lyon"   # change it to your city from level 1\nbudget = 200'),
+code(DEST_STUDENT, DEST_SOLUTION),
 md("""
 ## Mission 1: Meet the specialists
 
@@ -410,7 +417,7 @@ An AI model on its own can only **talk**. It can't look anything up, and it's su
 **This level:** give your researcher a **web search** tool, then build your **own** tool from scratch.
 """),
 code("__IMPORT__"),
-code('destination = "Lyon"   # your city\nbudget = 200'),
+code(DEST_STUDENT, DEST_SOLUTION),
 md("""
 ## Mission 1: Search the web 🔎
 
@@ -533,7 +540,7 @@ There are two kinds:
 - **AI guardrails**: a rule written in plain words, checked by another AI. Good for judgment calls.
 """),
 code("__IMPORT__\nfrom workshop.ready_made import calculator"),
-code('destination = "Lyon"   # your city\nbudget = 200'),
+code(DEST_STUDENT, DEST_SOLUTION),
 md("""
 ## Mission 1: Write a code guardrail ✍️
 
@@ -744,7 +751,7 @@ Here the memory is a small file, the **crew journal**, so you can see exactly wh
 At the end of this level you'll run your **final crew**, with all six ideas together.
 """),
 code("__IMPORT__\nfrom workshop.ready_made import calculator, make_budget_guardrail"),
-code('destination = "Lyon"   # your city\nbudget = 200\n\nclear_journal()   # start with an empty memory'),
+code(DEST_STUDENT + '\n\nclear_journal()   # start with an empty memory', DEST_SOLUTION + '\n\nclear_journal()   # start with an empty memory'),
 md("""
 ## Mission 1: The final crew, first trip 🚀
 
