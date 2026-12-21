@@ -48,6 +48,14 @@ Use a laptop with **16 GB of RAM if possible** (8 GB works with the smaller mode
 
 To switch: `ollama pull qwen2.5:3b`, then set `WORKSHOP_MODEL=qwen2.5:3b` before starting (or edit `workshop/model.py`).
 
+## Cleaning up afterwards
+
+From the repo folder, after closing JupyterLab:
+- macOS / Linux: `bash setup/cleanup_mac_linux.sh`
+- Windows: `powershell -ExecutionPolicy Bypass -File setup\cleanup_windows.ps1`
+
+This removes everything the workshop created: `.venv`, CrewAI's files, the crew journal, the start button, the small key file CrewAI keeps in the user profile, and the AI model (add `--keep-model` / `-KeepModel` to keep it). It then lists what's left and how to remove it: the Ollama app (which starts at login), pip's cache, Python, and the folder itself.
+
 ## Running the day
 
 | Time | Level | Checkpoint question |

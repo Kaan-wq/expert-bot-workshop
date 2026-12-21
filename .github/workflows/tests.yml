@@ -19,11 +19,13 @@ jobs:
           pip install nbformat
           python tools/build_notebooks.py
           git diff --exit-code -- '*.ipynb' || (echo "Run: python tools/build_notebooks.py and commit the result" && exit 1)
-      - name: Windows setup script parses
+      - name: Windows scripts parse
         if: runner.os == 'Windows'
         shell: powershell
         run: |
-          $errors = $null
-          [System.Management.Automation.Language.Parser]::ParseFile("$PWD\setup\setup_windows.ps1", [ref]$null, [ref]$errors) | Out-Null
-          if ($errors) { $errors; exit 1 } else { "setup_windows.ps1: syntax ok" }
+          foreach ($f in @("setup_windows.ps1", "cleanup_windows.ps1")) {
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile("$PWD\setup\$f", [ref]$null, [ref]$errors) | Out-Null
+            if ($errors) { $errors; exit 1 } else { "${f}: syntax ok" }
+          }
       - run: pytest -q
