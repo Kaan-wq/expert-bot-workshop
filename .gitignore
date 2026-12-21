@@ -9,3 +9,4 @@ crew_journal.json
 .crewai/
 setup/_check_journal.json
 .uv/
+.ollama/

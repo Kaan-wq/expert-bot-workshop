@@ -21,6 +21,7 @@ pkill -f "$KIT_DIR/.venv/bin/" 2>/dev/null && echo "stopped" || echo "nothing ru
 echo "== Workshop files in $KIT_DIR =="
 remove "$KIT_DIR/.venv"
 remove "$KIT_DIR/.uv"
+remove "$KIT_DIR/.ollama"   # the model, when Ollama was started with OLLAMA_MODELS inside the folder
 remove "$KIT_DIR/.crewai"
 remove "$KIT_DIR/solutions/.crewai"
 remove "$KIT_DIR/crew_journal.json"
@@ -47,7 +48,8 @@ echo "== What's left =="
 left=0
 if command -v ollama >/dev/null 2>&1 || [ -d "/Applications/Ollama.app" ]; then
   left=1
-  echo "• Ollama is still installed. To remove it completely:"
+  echo "• Ollama is still installed. If you installed it with Homebrew: brew uninstall ollama"
+  echo "  If you installed the app instead, to remove it completely:"
   echo "    quit Ollama (menu bar llama icon › Quit), drag /Applications/Ollama.app to the Bin,"
   echo "    then: rm -rf ~/.ollama   (all models)"
   [ -d "$HOME/.ollama/models" ] && echo "    ~/.ollama currently uses $(du -sh "$HOME/.ollama" 2>/dev/null | cut -f1)"
