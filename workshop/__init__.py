@@ -25,14 +25,14 @@ from crewai.tools import tool  # noqa: E402
 
 from .checks import check  # noqa: E402
 from .journal import clear_journal, read_journal, recall_lessons, remember_lesson, show_journal  # noqa: E402
-from .model import MODEL, llm  # noqa: E402
+from .model import MODEL, creative_llm, llm  # noqa: E402
 from .office import PixelOffice, run_crew, show_each_step  # noqa: E402
 from .ready_made import FakeOutput, calculator, find_total, make_budget_guardrail  # noqa: E402
 from .tools import web_search  # noqa: E402
 
 __all__ = [
     "Agent", "Task", "Crew", "Process", "tool",
-    "llm", "MODEL", "run_crew", "show_each_step", "PixelOffice", "web_search",
+    "llm", "creative_llm", "MODEL", "run_crew", "show_each_step", "PixelOffice", "web_search",
     "remember_lesson", "recall_lessons", "read_journal", "show_journal", "clear_journal",
     "check", "find_total", "FakeOutput",
 ]

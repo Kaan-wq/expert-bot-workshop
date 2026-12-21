@@ -15,3 +15,4 @@ def make_llm(temperature=0.3):
 
 
 llm = make_llm()
+creative_llm = make_llm(temperature=0.9)  # same brain, more imagination

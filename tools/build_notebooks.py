@@ -200,18 +200,22 @@ md("""
 
 Role-play changes **how** an agent answers, not just what. Let's hire a second guide with the same job but a wild personality: a grumpy pirate, a sports commentator, a 90-year-old grandma...
 
-👉 Write the new backstory, then run. (An agent's identity is set when you hire it, which is why we create a new `Agent` instead of editing the old one.)
+👉 Write the new backstory, then run. Make it vivid: how they talk, their catchphrases, their mood.
+
+Two details:
+- An agent's identity is set when you hire it, which is why we create a new `Agent` instead of editing the old one.
+- `creative_llm` is the same AI with more imagination (a higher "temperature"), so the personality really comes through.
 """),
 code('''wild_guide = Agent(
     role=guide.role,
     goal=guide.goal,
     backstory="...",
-    llm=llm,
+    llm=creative_llm,
 )
 
 wild_ideas = Task(
     description="Suggest 3 things to do in {destination} for 4 teenagers on a small budget.",
-    expected_output="3 suggestions, one line each, with a price per person.",
+    expected_output="3 suggestions with a price per person, written entirely in your character's own voice and style.",
     agent=wild_guide,
 )
 
@@ -221,12 +225,12 @@ run_crew(Crew(agents=[wild_guide], tasks=[wild_ideas]), inputs={"destination": d
     goal=guide.goal,
     backstory="You are an over-excited football commentator who became a tour guide in {destination}. "
               "Every suggestion sounds like a goal in the final minute. You still give real prices.",
-    llm=llm,
+    llm=creative_llm,
 )
 
 wild_ideas = Task(
     description="Suggest 3 things to do in {destination} for 4 teenagers on a small budget.",
-    expected_output="3 suggestions, one line each, with a price per person.",
+    expected_output="3 suggestions with a price per person, written entirely in your character's own voice and style.",
     agent=wild_guide,
 )
 
