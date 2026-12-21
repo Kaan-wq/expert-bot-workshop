@@ -5,3 +5,6 @@ __pycache__/
 start_workshop.command
 start_workshop.bat
 .DS_Store
+crew_journal.json
+.crewai/
+setup/_check_journal.json

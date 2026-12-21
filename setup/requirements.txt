@@ -1,5 +1,5 @@
 jupyterlab>=4
 ipywidgets>=8
-numpy
-matplotlib
-sentence-transformers>=2.6
+anywidget>=0.9
+crewai>=1.15,<1.16
+ddgs>=9

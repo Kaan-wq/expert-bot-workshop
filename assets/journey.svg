@@ -1,22 +1,25 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 230" width="960" height="230" font-family="Helvetica, Arial, sans-serif">
-  <rect x="0" y="0" width="960" height="230" rx="14" fill="#FBF9F4"/>
-  <line x1="120" y1="95" x2="840" y2="95" stroke="#D8D1C3" stroke-width="6" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 240" width="960" height="240" font-family="Helvetica, Arial, sans-serif">
+  <rect x="0" y="0" width="960" height="240" rx="14" fill="#FBF9F4"/>
+  <text x="480" y="38" text-anchor="middle" font-size="20" font-weight="700" fill="#14181F">From zero code to a crew of AI agents that plans your trip</text>
+  <line x1="110" y1="105" x2="850" y2="105" stroke="#D8D1C3" stroke-width="6" stroke-linecap="round"/>
   <g font-weight="700" text-anchor="middle">
-    <circle cx="120" cy="95" r="38" fill="#E9A23B"/><text x="120" y="105" font-size="28" fill="#14181F">1</text>
-    <circle cx="360" cy="95" r="38" fill="#2A6F97"/><text x="360" y="105" font-size="28" fill="#FBF9F4">2</text>
-    <circle cx="600" cy="95" r="38" fill="#11786A"/><text x="600" y="105" font-size="28" fill="#FBF9F4">3</text>
-    <circle cx="840" cy="95" r="38" fill="#14181F"/><text x="840" y="105" font-size="28" fill="#FBF9F4">4</text>
-    <text x="120" y="162" font-size="19" fill="#14181F">Words as arrows</text>
-    <text x="360" y="162" font-size="19" fill="#14181F">The meaning machine</text>
-    <text x="600" y="162" font-size="19" fill="#14181F">Build your expert bot</text>
-    <text x="840" y="162" font-size="19" fill="#14181F">Make it prove it</text>
+    <circle cx="110" cy="105" r="36" fill="#E9A23B"/><text x="110" y="114" font-size="26" fill="#14181F">1</text>
+    <circle cx="295" cy="105" r="36" fill="#2A6F97"/><text x="295" y="114" font-size="26" fill="#FBF9F4">2</text>
+    <circle cx="480" cy="105" r="36" fill="#11786A"/><text x="480" y="114" font-size="26" fill="#FBF9F4">3</text>
+    <circle cx="665" cy="105" r="36" fill="#C2552E"/><text x="665" y="114" font-size="26" fill="#FBF9F4">4</text>
+    <circle cx="850" cy="105" r="36" fill="#7B5EA7"/><text x="850" y="114" font-size="26" fill="#FBF9F4">5</text>
+    <text x="110" y="172" font-size="18" fill="#14181F">Role-play</text>
+    <text x="295" y="172" font-size="18" fill="#14181F">Focus + cooperation</text>
+    <text x="480" y="172" font-size="18" fill="#14181F">Tools</text>
+    <text x="665" y="172" font-size="18" fill="#14181F">Guardrails</text>
+    <text x="850" y="172" font-size="18" fill="#14181F">Memory</text>
   </g>
-  <g text-anchor="middle" font-size="15" fill="#4A5361">
-    <text x="120" y="188">vectors, cosine similarity</text>
-    <text x="360" y="188">embeddings, search by meaning</text>
-    <text x="600" y="188">RAG on your own facts</text>
-    <text x="840" y="188">verifier + agent loop</text>
-    <text x="120" y="210">40 min</text><text x="360" y="210">40 min</text><text x="600" y="210">60 min</text><text x="840" y="210">40 min</text>
+  <g text-anchor="middle" font-size="14" fill="#4A5361">
+    <text x="110" y="196">your first agent</text>
+    <text x="295" y="196">a crew of specialists</text>
+    <text x="480" y="196">web search, your calculator</text>
+    <text x="665" y="196">check before you trust</text>
+    <text x="850" y="196">a crew that learns</text>
+    <text x="110" y="218">30 min</text><text x="295" y="218">40 min</text><text x="480" y="218">35 min</text><text x="665" y="218">35 min</text><text x="850" y="218">35 min</text>
   </g>
-  <text x="480" y="36" text-anchor="middle" font-size="20" font-weight="700" fill="#14181F">From zero code to a self-checking AI agent, in one afternoon</text>
 </svg>

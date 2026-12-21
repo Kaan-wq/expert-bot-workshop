@@ -6,15 +6,15 @@ Never edit the .ipynb files by hand: they are regenerated.
 """
 import os
 import sys
+
 import nbformat as nbf
 
 KIT = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOL = os.path.join(KIT, "solutions")
 os.makedirs(SOL, exist_ok=True)
 
-IMPORT_STUDENT = "from workshop_helpers import *\nimport math\nprint(\"✅ Ready!\")"
-IMPORT_SOLUTION = ("import sys; sys.path.insert(0, '..')  # solutions live one folder down\n"
-                   "from workshop_helpers import *\nimport math\nprint(\"✅ Ready!\")")
+IMPORT_STUDENT = 'from workshop import *\nprint(f"✅ Ready! Your agents\' brain is {MODEL}, running on this laptop.")'
+IMPORT_SOLUTION = ("import sys; sys.path.insert(0, '..')  # solutions live one folder down\n" + IMPORT_STUDENT)
 
 
 def md(t):
@@ -32,16 +32,14 @@ def build(name, cells):
         for c in cells:
             if c[0] == "md":
                 text = c[1]
-                if variant == "solution" and text.startswith("# "):
-                    text = text.replace("\n", "\n\n> 🔑 **Solution version** — try the normal notebook first!\n", 1)
                 if variant == "solution":
                     text = text.replace("](assets/", "](../assets/")
+                    if text.startswith("# "):
+                        text = text.replace("\n", "\n\n> 🔑 **Solution version**: try the normal notebook first!\n", 1)
                 nb.cells.append(nbf.v4.new_markdown_cell(text))
             else:
                 src = c[1] if variant == "student" else c[2]
                 src = src.replace("__IMPORT__", IMPORT_STUDENT if variant == "student" else IMPORT_SOLUTION)
-                if variant == "solution":
-                    src = src.replace('load_cards("my_facts.txt")', 'load_cards("../my_facts.txt")')
                 nb.cells.append(nbf.v4.new_code_cell(src))
         stem = name.split("_")[0]
         for i, cell in enumerate(nb.cells):
@@ -49,619 +47,750 @@ def build(name, cells):
         nbf.write(nb, os.path.join(folder, name))
 
 
+WAIT = "⏳ A run takes a minute or two on this laptop. While it runs, watch the office, then read the next box."
+
+# The three trip specialists, shared by levels 2 to 5 (written out in full in level 2).
+TEAM = '''researcher = Agent(
+    role="Trip researcher",
+    goal="Find fun, cheap activities and a cheap place to sleep in {destination} for teenagers",
+    backstory="You have explored hundreds of cities on a student budget. You always give real names "
+              "and a realistic price per person.",
+    llm=llm,
+)
+
+budget_officer = Agent(
+    role="Budget officer",
+    goal="Make sure the trip costs at most {budget} € per person, travel included",
+    backstory="You are an accountant who loves travelling. You count every euro and never round numbers in your favour.",
+    llm=llm,
+)
+
+planner = Agent(
+    role="Trip planner",
+    goal="Turn the research and the budget into a clear 2-day plan for 4 friends",
+    backstory="You organise school trips. Your plans are realistic, fun and easy to follow, hour by hour.",
+    llm=llm,
+)'''
+
+TOOL_CHECK = '''
+
+tool_names = lambda agent: [t.name for t in agent.tools]
+check("web_search" in tool_names(researcher) and "calculator" in tool_names(budget_officer),
+      "✅ Everyone has the right tool.", hint="tools=[web_search] for the researcher, tools=[calculator] for the budget officer.")'''
+
+TASKS = '''research_task = Task(
+    description="Find 4 activities and 1 cheap place to sleep in {destination} for 4 teenagers. "
+                "Give an estimated price per person for each.",
+    expected_output="A bullet list: name - what it is - price per person in €.",
+    agent=researcher,
+)
+
+budget_task = Task(
+    description="Using the researcher's list, make a budget per person for 2 days in {destination}: "
+                "travel, sleep, food and activities. The budget is {budget} € per person.",
+    expected_output="A short list of costs, then a last line exactly like: TOTAL: <number> €",
+    agent=budget_officer,
+    context=[research_task],
+)'''
+
 # ---------------------------------------------------------------------------
-# LEVEL 1
+# LEVEL 1: role-play
 # ---------------------------------------------------------------------------
-build("level1_words_as_arrows.ipynb", [
+build("level1_roleplay.ipynb", [
 md("""
-# Level 1 — Words as arrows 🏹
+# Level 1: Hire your first agent 🎭
 
-**Goal:** understand how a computer can measure that two things are *similar*. This is the secret behind every modern AI search.
+Today you'll build a **crew of AI agents** that plans a weekend trip for you and 3 friends, on a budget of 200 € each. Each level adds one of the big ideas behind real AI agent systems:
 
-**Time:** about 40 minutes. **You need:** no coding experience at all.
+![The five levels](assets/journey.svg)
+
+**This level: role-play.** An AI model can do a bit of everything. Giving it a **role**, a **goal** and a **backstory** makes it focus, like an actor getting into character.
 
 ### How this notebook works
-This page is made of **cells**. Grey boxes are **code cells**: click inside one and press **Shift + Enter** to run it. The result appears just below.
+- Grey boxes are **code cells**. Click inside one and press **Shift + Enter** to run it.
+- `...` is a blank for you to fill in. ✅ = correct, ❌ = try again (read the 💡 hint).
+- You can't break anything. If something goes wrong, fix it and run the cell again.
 
-- Text boxes like this one are just for reading.
-- When you see `...` in code, that's a blank for **you** to fill in.
-- ✅ means you got it right, ❌ means try again (there's always a 💡 hint).
-- Broke something? No stress: you can't damage anything. Fix the code and run the cell again.
-
-👉 **Run the cell below now** (click inside it, then Shift + Enter).
+👉 Run the cell below.
 """),
 code("__IMPORT__"),
 md("""
-## Mission 1 — Your first lines of code
+## Mission 1: Python in 2 minutes
 
-Python can be used as a calculator. Run this:
+A **variable** is a name for a value: `name = value`. Text goes between quotes.
+
+👉 Where will your crew send you? Replace the `...` with a city (keep the quotes), then run.
 """),
-code("7 * 6"),
+code('destination = "..."\nprint(f"Our crew will plan a weekend in {destination}!")',
+     'destination = "Lyon"\nprint(f"Our crew will plan a weekend in {destination}!")'),
 md("""
-A **variable** is a name for a value, like a labelled box. We write `name = value`.
+The `f` before the quotes lets you put a variable inside a text with `{ }`. CrewAI uses the same trick.
 
-Text goes between quotes `"like this"`. Replace the `...` with your first name (keep the quotes!), then run the cell.
+## Mission 2: A generic assistant
+
+An **agent** has three things that describe it: a `role`, a `goal` and a `backstory`. A **task** says what to do and what the answer should look like. A **crew** puts agents and tasks together, and `run_crew` starts it and shows it in the **pixel office**.
+
+Here's a very generic agent. Run it and watch the office.
+
+""" + WAIT),
+code('''assistant = Agent(
+    role="Assistant",
+    goal="Answer questions",
+    backstory="You are an AI assistant.",
+    llm=llm,
+)
+
+ideas = Task(
+    description="Suggest 3 things to do in {destination} for 4 teenagers on a small budget.",
+    expected_output="3 suggestions, one line each, with a price per person.",
+    agent=assistant,
+)
+
+generic_answer = run_crew(Crew(agents=[assistant], tasks=[ideas]), inputs={"destination": destination})'''),
+md("""
+`{destination}` in the task is a hole that CrewAI fills with `inputs={"destination": destination}`.
+
+## Mission 3: Role-play ⭐
+
+Now give the **same task** to a specialist. 👉 Fill in the three texts to create a real character:
+- **role**: their job title, e.g. a local guide for students
+- **goal**: what they always try to achieve
+- **backstory**: who they are, their experience, what they care about. Be specific, it matters a lot!
+
+You can use `{destination}` inside the texts too.
 """),
-code('my_name = "..."\nprint("Hello " + my_name + ", welcome to the workshop! 👋")',
-     'my_name = "Alex"\nprint("Hello " + my_name + ", welcome to the workshop! 👋")'),
+code('''guide = Agent(
+    role="...",
+    goal="...",
+    backstory="...",
+    llm=llm,
+)
+
+check(guide.role != "..." and len(guide.backstory) > 40,
+      "✅ Your agent has a real identity!",
+      hint="Fill in the three texts. Make the backstory at least one full sentence.")''',
+'''guide = Agent(
+    role="Budget travel guide for students",
+    goal="Find fun, cheap and safe activities for teenagers visiting {destination}",
+    backstory="You grew up in {destination} and have guided student groups there for 10 years. "
+              "You know the free museum days, the best 5 € street food and every tourist trap to avoid. "
+              "You always give real names and prices.",
+    llm=llm,
+)
+
+check(guide.role != "..." and len(guide.backstory) > 40,
+      "✅ Your agent has a real identity!",
+      hint="Fill in the three texts. Make the backstory at least one full sentence.")'''),
+code('''ideas_for_guide = Task(
+    description="Suggest 3 things to do in {destination} for 4 teenagers on a small budget.",
+    expected_output="3 suggestions, one line each, with a price per person.",
+    agent=guide,
+)
+
+guide_answer = run_crew(Crew(agents=[guide], tasks=[ideas_for_guide]), inputs={"destination": destination})'''),
 md("""
-🎉 You just wrote code. That's the hard part done.
+Compare the two final answers. Which one would you actually use for your trip? Why?
 
-## Mission 2 — Turning animals into arrows
-
-Let's describe animals with only **two numbers**, each from 0 to 10:
-- **size**: how big it is
-- **danger**: how dangerous it is
-
-So a tiger is `(8, 9)`: big and very dangerous. A pair of numbers like this is called a **vector**. You can draw it as an **arrow** that starts at (0, 0).
-
-👉 Add **two animals of your choice** to the list: remove the `#` at the start of the two `TODO` lines, change the names and numbers, then run.
+👉 Write what you noticed (between the quotes):
 """),
-code('''animals = {
-    "mouse":    (1, 1),
-    "cat":      (3, 3),
-    "tiger":    (8, 9),
-    "elephant": (10, 4),
-    "shark":    (6, 10),
-    "rabbit":   (3, 1),
-    # "dog":    (5, 3),   # TODO: change me!
-    # "wasp":   (0.5, 6), # TODO: change me!
-}
-
-plot_words(animals, title="Animals as arrows", xlabel="size", ylabel="danger")''',
-'''animals = {
-    "mouse":    (1, 1),
-    "cat":      (3, 3),
-    "tiger":    (8, 9),
-    "elephant": (10, 4),
-    "shark":    (6, 10),
-    "rabbit":   (3, 1),
-    "dog":      (5, 3),
-    "wasp":     (0.5, 6),
-}
-
-plot_words(animals, title="Animals as arrows", xlabel="size", ylabel="danger")'''),
+code('what_i_noticed = "..."',
+     'what_i_noticed = "The guide gives real places and prices; the generic assistant stays vague."'),
 md("""
-Look at the picture. 🤔 Some arrows **point in the same direction**, even if one is longer.
+## Mission 4: Change the character 🏴‍☠️
 
-- The **direction** says what *kind* of thing it is (here: "big and dangerous" vs "big but calm").
-- The **length** says *how much* of it there is.
-
-So a good way to say "these two are similar" is: **their arrows point the same way**. Let's measure that with a number.
-
-## Mission 3 — The dot product
-
-For two arrows `a = (a1, a2)` and `b = (b1, b2)`, the **dot product** is:
-
-> **a · b = a1 × b1 + a2 × b2**
-
-Example with cat `(3, 3)` and tiger `(8, 9)`: `3 × 8 + 3 × 9 = 51`. In Python, `×` is written `*`:
+Role-play changes **how** an agent answers, not just what. 👉 Give your guide a wild personality: a grumpy pirate, a sports commentator, a 90-year-old grandma... Change only the backstory, then run.
 """),
-code("dot_cat_tiger = 3 * 8 + 3 * 9\nprint(dot_cat_tiger)"),
-md("👉 Your turn: compute the dot product of **mouse** `(1, 1)` and **elephant** `(10, 4)`."),
-code('dot_mouse_elephant = ...\ncheck(dot_mouse_elephant, 14, hint="1 * 10 + 1 * 4")',
-     'dot_mouse_elephant = 1 * 10 + 1 * 4\ncheck(dot_mouse_elephant, 14, hint="1 * 10 + 1 * 4")'),
+code('''guide.backstory = "..."
+run_crew(Crew(agents=[guide], tasks=[ideas_for_guide]), inputs={"destination": destination})''',
+'''guide.backstory = ("You are an over-excited football commentator who became a tour guide in {destination}. "
+                   "Every suggestion sounds like a goal in the final minute. You still give real prices.")
+run_crew(Crew(agents=[guide], tasks=[ideas_for_guide]), inputs={"destination": destination})'''),
 md("""
-## Mission 4 — The length of an arrow
+## 🧠 What you learned
 
-The length of an arrow `(x, y)` comes from Pythagoras: **√(x² + y²)**.
-
-In Python, `x**2` means x squared and `math.sqrt(...)` is the square root. Here's the tiger:
-"""),
-code("length_tiger = math.sqrt(8**2 + 9**2)\nprint(round(length_tiger, 2))"),
-md("👉 Your turn: the length of the **cat** `(3, 3)`."),
-code('length_cat = ...\ncheck(length_cat, 4.24, hint="math.sqrt(3**2 + 3**2)")',
-     'length_cat = math.sqrt(3**2 + 3**2)\ncheck(length_cat, 4.24, hint="math.sqrt(3**2 + 3**2)")'),
-md("""
-## Mission 5 — Cosine similarity ⭐ (the big one)
-
-Now we combine both:
-
-> **cosine similarity = (a · b) ÷ (length of a × length of b)**
-
-Dividing by the lengths removes the "how much" and keeps only the **direction**:
-
-![Cosine similarity](assets/cosine.svg)
-
-The result is always between −1 and 1:
-- **1** → exactly the same direction (very similar)
-- **0** → at a right angle (nothing in common)
-
-👉 Use the three variables you already have: `dot_cat_tiger`, `length_cat` and `length_tiger`.
-"""),
-code('cos_cat_tiger = ...   # use dot_cat_tiger, length_cat and length_tiger\ncheck(cos_cat_tiger, 0.998, tolerance=0.002, hint="dot_cat_tiger / (length_cat * length_tiger)")',
-     'cos_cat_tiger = dot_cat_tiger / (length_cat * length_tiger)\ncheck(cos_cat_tiger, 0.998, tolerance=0.002, hint="dot_cat_tiger / (length_cat * length_tiger)")'),
-md("""
-😮 **0.998!** For the computer, a cat and a tiger are almost the same *kind* of animal: both are as dangerous as they are big. The tiger is just "more" of it.
-
-There's a ready-made function, `cosine`, that does all of this for you. Let's check it gives the same answer:
-"""),
-code('print(round(cosine(animals["cat"], animals["tiger"]), 3))\nprint("Angle between the arrows:", round(angle_between(animals["cat"], animals["tiger"]), 1), "degrees")'),
-md("""
-### 🎮 Play with it
-Run the cell, then drag the sliders. Two questions to answer for yourself:
-1. At what angle does the cosine reach **0**?
-2. What happens to the cosine when you make the blue arrow **longer**? Why is that useful?
-"""),
-code("arrow_playground()"),
-md("""
-## Mission 6 — Compare everything at once (your first loop)
-
-A `for` loop repeats something for every item in a list. This one compares **every animal** with the mouse:
-"""),
-code('''for name, arrow in animals.items():
-    score = cosine(animals["mouse"], arrow)
-    print(name, "→", round(score, 3))'''),
-md("""
-👉 **Challenge:** change `"mouse"` above to `"shark"`, run again, and answer below: which animal is the most similar to the shark? Why does that make sense when you look at the picture?
-
-Write your answer between the quotes:
-"""),
-code('my_answer = "..."', 'my_answer = "The tiger: both arrows point almost the same way (big AND very dangerous)."'),
-md("""
-## 🧠 The big idea
-
-With **2 numbers** we captured 2 features we picked ourselves (size and danger).
-
-Real AI does the same thing with **sentences**, but with **384 numbers** each, and the features aren't chosen by a person: the AI learned them by reading huge amounts of text. Sentences with a similar **meaning** get arrows pointing the **same way**, and cosine similarity measures it.
-
-That's how a search engine finds the right page even when you don't use the exact words. It's level 2!
+| Idea | In CrewAI |
+|---|---|
+| **Role-play**: an agent with a clear identity focuses and gives better answers | `Agent(role=..., goal=..., backstory=...)` |
+| A task says what to do **and** what a good answer looks like | `Task(description=..., expected_output=...)` |
 
 ---
 ### 🚩 Checkpoint 1
-Go and see the adult. Explain **in your own words** what cosine similarity measures, and why the cat and the tiger score 0.998. Then open **`level2_meaning_machine.ipynb`**.
+Show the adult the generic answer next to your guide's answer, and explain why they're different. Then open **`level2_crew.ipynb`**.
 """),
 ])
 
 # ---------------------------------------------------------------------------
-# LEVEL 2
+# LEVEL 2: focus + cooperation
 # ---------------------------------------------------------------------------
-build("level2_meaning_machine.ipynb", [
+build("level2_crew.ipynb", [
 md("""
-# Level 2 — The meaning machine 🧲
+# Level 2: Build your crew 🤝
 
-**Goal:** use a real AI model that turns any sentence into an arrow of 384 numbers, then play with it.
+One agent doing everything is like one person running a whole restaurant: possible, but not great. Real systems use **specialists**, each **focused** on one job, who **cooperate**.
 
-**Time:** about 40 minutes. Same rules: **Shift + Enter** to run, fill in the `...`.
+![Your crew](assets/crew.svg)
 
-The first run takes a few seconds while the model wakes up. It runs on **this laptop**: nothing goes to the internet.
+**This level:**
+- **Focus**: each agent gets one clear job.
+- **Cooperation**: agents pass their work to each other, check each other's work, and can ask each other for help.
 """),
 code("__IMPORT__"),
-code('show_vector("I love football")'),
+code('destination = "Lyon"   # change it to your city from level 1\nbudget = 200'),
 md("""
-That's what the AI "sees": 384 numbers. No human could say what each number means, but together they capture the **meaning** of the sentence.
+## Mission 1: Meet the specialists
 
-## Mission 1 — Measure meaning
-
-`compare(a, b)` gives the cosine similarity of two sentences (1 = same meaning). Run this:
+Three agents, each with a role, a goal and a backstory. Read them, then run the cell.
 """),
-code('''compare("I'm starving", "I would love a pizza")
-compare("I'm starving", "My homework is due tomorrow")
-compare("I'm starving", "I'm really hungry")'''),
+code(TEAM + '\n\nprint("👥 Team hired:", researcher.role, "|", budget_officer.role, "|", planner.role)'),
 md("""
-Notice: *"I'm starving"* and *"I would love a pizza"* share **no word**, but the machine knows they're related.
+## Mission 2: Give each one a focused task
 
-👉 Try your own pairs. Replace the `...` text (keep the quotes) and run. Try to find:
-1. two sentences that score **above 0.7**
-2. two that score **below 0.1**
+A task belongs to one agent. `context=[...]` passes the work of earlier tasks to this one: that's how agents **cooperate**. The budget officer reads the researcher's list before doing the maths.
+
+👉 The planner's task needs an `expected_output`: describe what a good plan looks like (e.g. day by day, with times and prices).
 """),
-code('compare("...", "...")\ncompare("...", "...")',
-     'compare("The match was cancelled because of the rain", "The game was called off due to bad weather")\ncompare("Penguins live in Antarctica", "My phone battery is dead")'),
+code(TASKS + '''
+
+plan_task = Task(
+    description="Write a 2-day plan in {destination} for 4 friends, using the research and the budget.",
+    expected_output="...",
+    agent=planner,
+    context=[research_task, budget_task],
+)
+
+check(plan_task.expected_output != "...", "✅ The planner knows what a good plan looks like.",
+      hint="Describe the answer you want, e.g. 'Day 1 and Day 2, with times, places and prices'.")''',
+TASKS + '''
+
+plan_task = Task(
+    description="Write a 2-day plan in {destination} for 4 friends, using the research and the budget.",
+    expected_output="Day 1 and Day 2, each with morning, afternoon and evening: place, what to do, price.",
+    agent=planner,
+    context=[research_task, budget_task],
+)
+
+check(plan_task.expected_output != "...", "✅ The planner knows what a good plan looks like.",
+      hint="Describe the answer you want, e.g. 'Day 1 and Day 2, with times, places and prices'.")'''),
 md("""
-### 👀 All pairs at once
-A **similarity map** compares every sentence with every other one. Dark squares = close in meaning. Can you spot the two groups?
+## Mission 3: Run the crew 🚀
+
+Watch the office: when an agent finishes, a 📄 sheet flies to the next one. That's `context` in action.
+
+""" + WAIT),
+code('''crew = Crew(
+    agents=[researcher, budget_officer, planner],
+    tasks=[research_task, budget_task, plan_task],
+)
+
+result = run_crew(crew, inputs={"destination": destination, "budget": budget}, title=f"Weekend in {destination}")'''),
+md("Want to see what **each** agent produced, not just the final plan? Run this:"),
+code("show_each_step(result)"),
+md("""
+## Mission 4: A colleague who checks the work 🧐
+
+Cooperation also means **checking each other**. Add a **critic** who reviews the plan before it reaches you. 👉 Write the critic's identity: what makes a great reviewer?
 """),
-code('''similarity_map([
-    "I'm starving",
-    "Let's order a pizza",
-    "What's for dinner?",
-    "My laptop battery is dead",
-    "The screen keeps freezing",
-    "I need a new phone charger",
-])'''),
-md("""
-## Mission 2 — Search by meaning 🔎
+code('''critic = Agent(
+    role="Trip critic",
+    goal="...",
+    backstory="...",
+    llm=llm,
+)
 
-`most_similar(question, sentences)` ranks sentences from closest to furthest. This is **exactly** what a search engine for documents does.
+review_task = Task(
+    description="Review the plan: is it realistic, within {budget} € per person and fun for teenagers? "
+                "List the problems, then give a score out of 10.",
+    expected_output="A short list of problems and improvements, then a line 'Score: X/10'.",
+    agent=critic,
+    context=[plan_task, budget_task],
+)
+
+check(critic.goal != "..." and critic.backstory != "...", "✅ The critic is hired.",
+      hint="Fill in the goal and the backstory.")''',
+'''critic = Agent(
+    role="Trip critic",
+    goal="Find every problem in a trip plan before the friends leave",
+    backstory="You review travel plans for a living. You are honest, a bit picky, and you always "
+              "explain how to fix what you criticise.",
+    llm=llm,
+)
+
+review_task = Task(
+    description="Review the plan: is it realistic, within {budget} € per person and fun for teenagers? "
+                "List the problems, then give a score out of 10.",
+    expected_output="A short list of problems and improvements, then a line 'Score: X/10'.",
+    agent=critic,
+    context=[plan_task, budget_task],
+)
+
+check(critic.goal != "..." and critic.backstory != "...", "✅ The critic is hired.",
+      hint="Fill in the goal and the backstory.")'''),
+md("""
+## Mission 5: Agents asking each other for help 🙋
+
+With `allow_delegation=True`, the planner gets two new powers: **ask a coworker a question**, or **hand them a piece of work**. Then it's the agent that decides whether to use them. Watch for 🤝 and sheets with a **?** flying between desks.
+
+👉 Turn delegation on for the planner: change `False` to `True`, then run both cells.
 """),
-code('''sentences = [
-    "The stadium opens two hours before kick-off",
-    "Tickets can be bought online or at the box office",
-    "The club shop sells shirts and scarves",
-    "Our striker scored twice on Saturday",
-    "Parking is free for season ticket holders",
-    "The canteen serves vegetarian food on Fridays",
-    "The museum is closed on Mondays",
-    "Training starts at 6 pm sharp",
-]
+code('''planner.allow_delegation = False
 
-most_similar("How do I get a seat for the next game?", sentences)'''),
-md("👉 Change the question (keep the quotes) and see which sentence wins. Try a question that uses **none** of the words in the list."),
-code('most_similar("...", sentences)', 'most_similar("Can I eat without meat there?", sentences)'),
+check(planner.allow_delegation is True, "✅ The planner can now ask coworkers for help.", hint="Change False to True.")''',
+'''planner.allow_delegation = True
+
+check(planner.allow_delegation is True, "✅ The planner can now ask coworkers for help.", hint="Change False to True.")'''),
+md(WAIT),
+code('''
+crew = Crew(
+    agents=[researcher, budget_officer, planner, critic],
+    tasks=[research_task, budget_task, plan_task, review_task],
+)
+result = run_crew(crew, inputs={"destination": destination, "budget": budget}, title=f"Weekend in {destination}")''',
+'''crew = Crew(
+    agents=[researcher, budget_officer, planner, critic],
+    tasks=[research_task, budget_task, plan_task, review_task],
+)
+result = run_crew(crew, inputs={"destination": destination, "budget": budget}, title=f"Weekend in {destination}")'''),
 md("""
-## Mission 3 — Odd one out 🕵️
-"""),
-code('odd_one_out(["banana", "apple", "cherry", "laptop"])'),
-md("👉 Make a **tricky** list where the odd one out is hard to spot, then run it. Can you fool the machine?"),
-code('odd_one_out(["...", "...", "...", "..."])',
-     'odd_one_out(["Paris", "London", "Madrid", "Mars"])'),
-md("""
-## Mission 4 — Beat the machine 🏆
+Did the planner ask for help? Small AI models don't always dare to. If it didn't, run the cell again: each run is a little different.
 
-Find **two sentences with no word in common** that still score **above 0.6**. The cell checks both rules for you.
-"""),
-code('''a = "..."
-b = "..."
+## 🧠 What you learned
 
-shared = set(a.lower().split()) & set(b.lower().split())
-score = similarity(a, b)
-print("Words in common:", shared if shared else "none 👍")
-print("Similarity:", round(score, 2))
-if not shared and score > 0.6:
-    print("🏆 You beat the machine challenge!")
-elif shared:
-    print("❌ Your sentences share words. Rewrite one!")
-else:
-    print("❌ Not similar enough yet: get closer in meaning!")''',
-'''a = "The kids are sleeping"
-b = "Children taking a nap"
-
-shared = set(a.lower().split()) & set(b.lower().split())
-score = similarity(a, b)
-print("Words in common:", shared if shared else "none 👍")
-print("Similarity:", round(score, 2))
-if not shared and score > 0.6:
-    print("🏆 You beat the machine challenge!")
-elif shared:
-    print("❌ Your sentences share words. Rewrite one!")
-else:
-    print("❌ Not similar enough yet: get closer in meaning!")'''),
-md("""
-## Mission 5 — The map of meaning 🗺️
-
-384 numbers can't be drawn. But we can squash them down to 2 (like a shadow of the arrows) and see which sentences are neighbours. Sentences about the same topic should form **groups**.
-"""),
-code('''meaning_map([
-    "The goalkeeper saved a penalty",
-    "Our team won the cup final",
-    "The referee gave a red card",
-    "I baked a chocolate cake",
-    "Add two eggs and some flour",
-    "The oven must be very hot",
-    "The rocket reached orbit",
-    "Astronauts live on the space station",
-    "Mars has two small moons",
-])'''),
-md("👉 Make your **own map** with 3 topics you like, 3 sentences each. Do the groups appear?"),
-code('''meaning_map([
-    "...", "...", "...",
-    "...", "...", "...",
-    "...", "...", "...",
-])''',
-'''meaning_map([
-    "Messi scored a free kick", "The match ended in a draw", "The coach changed the tactics",
-    "Minecraft lets you build anything", "I found diamonds in a cave", "The creeper blew up my house",
-    "The guitar solo was amazing", "The band played until midnight", "The drummer broke a stick",
-])'''),
-md("""
-## 🧠 The big idea
-
-The machine doesn't match **words**, it matches **meaning**. That means you can search a huge pile of text with a normal question and find the right passage, even if it's worded differently.
-
-Now imagine 10,000 documents at a bank... or 20 facts about **your** favourite topic. Next level, you'll use this to give an AI a memory. 🤖
+| Idea | In CrewAI |
+|---|---|
+| **Focus**: one specialist per job | one `Agent` per role, one `Task` each |
+| **Cooperation**: passing work along | `context=[earlier_task]` |
+| **Cooperation**: checking each other | a critic agent with its own review task |
+| **Cooperation**: asking for help | `allow_delegation=True` |
 
 ---
 ### 🚩 Checkpoint 2
-Show the adult your best "beat the machine" pair and your meaning map. Question to discuss: *how could this help find the right page among thousands of documents?* Then open **`level3_build_your_expert_bot.ipynb`**.
+Show the adult the critic's score and one problem it found. Did the planner ask anyone for help? Then open **`level3_tools.ipynb`**.
 """),
 ])
 
 # ---------------------------------------------------------------------------
-# LEVEL 3
+# LEVEL 3: tools
 # ---------------------------------------------------------------------------
-PROMPT_STUDENT = '''prompt = f"""You are a helpful expert. Answer the question using ONLY the facts below.
-If the facts don't contain the answer, say "I don't know".
-TODO: add one more instruction here, e.g. "Answer like an excited sports commentator."
-
-FACTS:
-{numbered(found)}
-
-QUESTION: {question}
-"""
-
-print(prompt)'''
-PROMPT_SOLUTION = PROMPT_STUDENT.replace(
-    'TODO: add one more instruction here, e.g. "Answer like an excited sports commentator."',
-    "Answer like an excited sports commentator, in two sentences maximum.")
-
-build("level3_build_your_expert_bot.ipynb", [
+build("level3_tools.ipynb", [
 md("""
-# Level 3 — Build your own expert bot 🤖📇
+# Level 3: Give your agents superpowers 🔧
 
-**Goal:** give an AI a **memory**: your own fact cards. This technique is called **RAG** (*Retrieval-Augmented Generation*), and it's used everywhere in industry.
+An AI model on its own can only **talk**. It can't look anything up, and it's surprisingly bad at maths. **Tools** fix that: a tool is a Python function the agent can decide to call, like an app on a phone.
 
-**Time:** about 60 minutes.
-
-### The problem
-An AI model only knows what it read during its training. It doesn't know **your** facts (your club, your dog, your school), and when it doesn't know... it often **invents** an answer that sounds confident. 😬
-
-### The fix: RAG in 3 steps
-1. **Retrieve**: search your fact cards for the ones closest in meaning to the question (that's level 2!)
-2. **Augment**: paste those cards into the message you send to the AI
-3. **Generate**: the AI answers, using the cards
-
-![RAG in 3 steps](assets/rag.svg)
-
-The AI model runs **on this laptop** (it's called *Llama*). It's slower than ChatGPT, so give it a few seconds per answer.
+**This level:** give your researcher a **web search** tool, then build your **own** tool from scratch.
 """),
 code("__IMPORT__"),
-code('print(ask_ai("In one short sentence: what are you?"))'),
+code('destination = "Lyon"   # your city\nbudget = 200'),
 md("""
-## Mission 1 — Catch the AI inventing things
+## Mission 1: Search the web 🔎
 
-The file `my_facts.txt` contains example cards about an imaginary basketball club, the *Riverside Rockets*. The AI has never heard of it. Let's ask anyway:
+`web_search` is a ready-made tool. Look at how it's given to the agent: `tools=[web_search]`. Watch for the 🔧 bubble in the office.
+
+""" + WAIT),
+code('''researcher = Agent(
+    role="Trip researcher",
+    goal="Find real, up-to-date information about {destination} for a student trip",
+    backstory="You never guess: you check online and you say where the information comes from.",
+    tools=[web_search],
+    llm=llm,
+)
+
+find_prices = Task(
+    description="Find the most famous museum or attraction in {destination}: its price for students "
+                "and its opening hours. Use the web_search tool.",
+    expected_output="Name, student price, opening hours, and the link where you found it.",
+    agent=researcher,
+)
+
+run_crew(Crew(agents=[researcher], tasks=[find_prices]), inputs={"destination": destination})'''),
+md("""
+Did it give a link? That's the difference between an agent that **remembers** things (maybe wrong, maybe old) and one that **checks**.
+
+## Mission 2: Build your own tool 🛠️
+
+AI models often get sums wrong. Let's give the budget officer a **calculator**.
+
+A tool is a normal function with two special parts:
+1. `@tool("calculator")` on top turns it into a tool the agent can use.
+2. The text between `\"\"\" \"\"\"` (the **docstring**) is the instruction manual **the AI reads** to decide when and how to use it. Write it well!
+
+👉 Complete the last line so the tool returns the result. 💡 `eval("4 * 25")` computes a text as maths, and `str(...)` turns the number back into text.
 """),
-code('print(ask_ai("What is the name of the Riverside Rockets\' mascot, and what animal is it?"))'),
+code('''@tool("calculator")
+def calculator(expression: str) -> str:
+    """Compute a maths expression, for example '4 * 25 + 30'.
+    Use it for EVERY addition or multiplication of prices: never do maths in your head."""
+    allowed = set("0123456789+-*/(). ")
+    if any(character not in allowed for character in expression):
+        return "Error: only numbers and + - * / ( ) are allowed."   # a tool can protect itself!
+    return ...
+
+check(calculator.run("4 * 25 + 30") == "130", "✅ Your calculator works!",
+      hint='The last line should be: return str(eval(expression))')''',
+'''@tool("calculator")
+def calculator(expression: str) -> str:
+    """Compute a maths expression, for example '4 * 25 + 30'.
+    Use it for EVERY addition or multiplication of prices: never do maths in your head."""
+    allowed = set("0123456789+-*/(). ")
+    if any(character not in allowed for character in expression):
+        return "Error: only numbers and + - * / ( ) are allowed."   # a tool can protect itself!
+    return str(eval(expression))
+
+check(calculator.run("4 * 25 + 30") == "130", "✅ Your calculator works!",
+      hint='The last line should be: return str(eval(expression))')'''),
 md("""
-Did it make something up? (The real answer is in the cards: a raccoon called Bolt.) Remember this, we'll fix it.
-
-## Mission 2 — Write your fact cards ✍️
-
-1. On the left, double-click **`my_facts.txt`** to open it.
-2. Read the instructions at the top, then **replace the example cards** with about **20 cards** on a topic **you** know well.
-3. Include at least **3 secret facts** that no AI could know.
-4. Save with **Ctrl + S** (or Cmd + S on a Mac), then come back here.
-
-💡 Short on ideas? A sports team, a video game, your school, your town, a band, your pet, a hobby. Precise facts work best (names, numbers, dates).
-
-When you're done, run this to load your cards:
+Notice the `allowed` check: the tool refuses anything that isn't maths. An agent can try to send anything to a tool, so **a good tool checks its input**. Try it:
 """),
-code('cards = load_cards("my_facts.txt")\nfor card in cards[:3]:\n    print("-", card)'),
+code('print(calculator.run("delete all my files"))'),
 md("""
-## Mission 3 — Step 1: Retrieve 🔎
+## Mission 3: The crew with superpowers 🚀
 
-👉 Write a question about one of your **secret** facts, then run. The chart shows how close **every** card is to your question; the 3 orange ones are what the AI will read.
+👉 Give each agent the right tool: `web_search` to the researcher, `calculator` to the budget officer. Write the tool's name inside the `[ ]`.
 """),
-code('question = "..."\nfound = search_chart(question, cards)',
-     'question = "What do the players eat before a home game?"\nfound = search_chart(question, cards)'),
+code(TEAM.replace('''    backstory="You have explored hundreds of cities on a student budget. You always give real names "
+              "and a realistic price per person.",
+    llm=llm,''', '''    backstory="You have explored hundreds of cities on a student budget. You always give real names "
+              "and a realistic price per person, and you check online.",
+    tools=[],   # 👉 put the right tool inside the brackets
+    llm=llm,''').replace('''    backstory="You are an accountant who loves travelling. You count every euro and never round numbers in your favour.",
+    llm=llm,''', '''    backstory="You are an accountant who loves travelling. You count every euro and never round numbers in your favour.",
+    tools=[],   # 👉 put the right tool inside the brackets
+    llm=llm,''') + "\n\n" + TASKS + TOOL_CHECK,
+TEAM.replace('''    backstory="You have explored hundreds of cities on a student budget. You always give real names "
+              "and a realistic price per person.",
+    llm=llm,''', '''    backstory="You have explored hundreds of cities on a student budget. You always give real names "
+              "and a realistic price per person, and you check online.",
+    tools=[web_search],
+    llm=llm,''').replace('''    backstory="You are an accountant who loves travelling. You count every euro and never round numbers in your favour.",
+    llm=llm,''', '''    backstory="You are an accountant who loves travelling. You count every euro and never round numbers in your favour.",
+    tools=[calculator],
+    llm=llm,''') + "\n\n" + TASKS + TOOL_CHECK),
+md(WAIT),
+code('''crew = Crew(agents=[researcher, budget_officer], tasks=[research_task, budget_task])
+result = run_crew(crew, inputs={"destination": destination, "budget": budget}, title=f"Weekend in {destination}")'''),
 md("""
-## Mission 4 — Step 2: Augment 📝
+Count the 🔧 in the office log. Did the budget officer use the calculator, or did it still do maths in its head? An agent **chooses** whether to use its tools: the docstring and the backstory are how you convince it.
 
-Now we build the message (the **prompt**) for the AI. The text that starts with `f` and three quotes is a text with holes: `{question}` is replaced by your question and `{numbered(found)}` by the cards found.
+## 🧠 What you learned
 
-👉 Replace the `TODO` line with an instruction of your choice to give your bot a personality. Then run and **read** what the AI will receive.
-"""),
-code(PROMPT_STUDENT, PROMPT_SOLUTION),
-md("## Mission 5 — Step 3: Generate 🤖"),
-code("answer = ask_ai(prompt)\nprint(answer)"),
-md("""
-🎉 **Your bot just answered using YOUR facts.** That's RAG.
+| Idea | In CrewAI |
+|---|---|
+| **Tools** let agents act: search, compute, read, send... | `Agent(..., tools=[web_search, calculator])` |
+| A tool is a Python function + a description the AI reads | `@tool("name")` + the docstring |
+| A good tool checks what it receives | the `allowed` check in your calculator |
 
-## Mission 6 — Make it a real bot
-
-A **function** packs several steps under one name, so we can reuse them. `def` creates it, and `return` gives back the result. This one does all 3 RAG steps:
-"""),
-code('''def ask_my_bot(question):
-    found = search(question, cards, show=False)          # 1. Retrieve
-    prompt = f"""You are a helpful expert. Answer the question using ONLY the facts below.
-If the facts don't contain the answer, say "I don't know".
-
-FACTS:
-{numbered(found)}
-
-QUESTION: {question}
-"""                                                      # 2. Augment
-    return ask_ai(prompt)                                # 3. Generate
-
-print(ask_my_bot("..."))''',
-'''def ask_my_bot(question):
-    found = search(question, cards, show=False)          # 1. Retrieve
-    prompt = f"""You are a helpful expert. Answer the question using ONLY the facts below.
-If the facts don't contain the answer, say "I don't know".
-
-FACTS:
-{numbered(found)}
-
-QUESTION: {question}
-"""                                                      # 2. Augment
-    return ask_ai(prompt)                                # 3. Generate
-
-print(ask_my_bot("Who is the coach of the Rockets?"))'''),
-md("""
-## Mission 7 — The big test: with vs without memory 🥊
-
-👉 Write 3 questions about your **secret** facts. The loop asks each one **without** your cards and **with** your cards.
-"""),
-code('''my_questions = [
-    "...",
-    "...",
-    "...",
-]
-
-for q in my_questions:
-    print("❓", q)
-    print("   WITHOUT cards:", ask_ai(q + " Answer in one sentence."))
-    print("   WITH cards:   ", ask_my_bot(q))
-    print()''',
-'''my_questions = [
-    "What do the players eat before a home game?",
-    "What does the hidden scoreboard button do?",
-    "What is the record score of the Rockets?",
-]
-
-for q in my_questions:
-    print("❓", q)
-    print("   WITHOUT cards:", ask_ai(q + " Answer in one sentence."))
-    print("   WITH cards:   ", ask_my_bot(q))
-    print()'''),
-md("""
-## Mission 8 — The trap 🪤
-
-A good bot says *"I don't know"* instead of inventing. Ask something that is **not** in your cards. Does it resist?
-"""),
-code('print(ask_my_bot("..."))', 'print(ask_my_bot("Who won the 1986 football World Cup?"))'),
-md("""
-## 🧠 The big idea
-
-The AI didn't become smarter: we gave it the **right pages to read** at the right moment. That's how companies make AI answer about their own documents, without retraining the model.
-
-But one question remains: **how do we know the bot really used the card, and didn't make it up?** That's level 4, and it's exactly what the adult works on.
+Tools make agents powerful, and that's exactly why we need to keep them under control. Next level!
 
 ---
 ### 🚩 Checkpoint 3
-Demo your bot to the adult: ask it your secret questions live! Then open **`level4_make_it_prove_it.ipynb`**.
+Show the adult a 🔧 in your office log, and explain why the docstring matters. Then open **`level4_guardrails.ipynb`**.
 """),
 ])
 
 # ---------------------------------------------------------------------------
-# LEVEL 4
+# LEVEL 4: guardrails
 # ---------------------------------------------------------------------------
-VERIFIER_STUDENT = '''def my_verifier(reply, cards):
-    quote = str(reply.get("quote") or "")
+build("level4_guardrails.ipynb", [
+md("""
+# Level 4: Guardrails 🛡️
 
-    # Rule 1: there must be a quote
-    if quote == "":
-        return False, "You gave no quote. Copy the exact words from a card."
+Agents make mistakes: a total over budget, a missing day, an idea that isn't safe. A **guardrail** checks an agent's work **before** it's accepted. If it fails, the agent gets **feedback** and has to redo it.
 
-    # Rule 2: the card number must exist
-    try:
-        card_number = int(reply.get("card"))
-    except (TypeError, ValueError):
-        return False, "You didn't say which card you used."
-    if card_number < 1 or card_number > len(cards):
-        return False, f"Card {card_number} doesn't exist. Use a number between 1 and {len(cards)}."
-    card = cards[card_number - 1]
+![How a guardrail works](assets/guardrail.svg)
 
-    # Rule 3 (YOUR JOB): the quote must really be in the card
+There are two kinds:
+- **Code guardrails**: strict rules written in Python. Fast, and they can't be sweet-talked.
+- **AI guardrails**: a rule written in plain words, checked by another AI. Good for judgment calls.
+"""),
+code("__IMPORT__\nfrom workshop.ready_made import calculator"),
+code('destination = "Lyon"   # your city\nbudget = 200'),
+md("""
+## Mission 1: Write a code guardrail ✍️
+
+A guardrail is a function that receives the agent's answer (`output.raw` is its text) and returns:
+- `(True, output.raw)` to **accept** it,
+- `(False, "feedback")` to **reject** it, with a message telling the agent what to fix.
+
+`find_total(text)` finds the number in a line like `TOTAL: 180 €` (or `None` if there's no such line).
+
+👉 Complete the second `if`: reject the answer when the total is **over the budget**.
+"""),
+code('''def budget_guardrail(output):
+    total = find_total(output.raw)
+    if total is None:
+        return (False, "Your answer must end with a line exactly like 'TOTAL: 180 €'.")
     if ...:
-        return False, "This quote is not in that card. Copy the words exactly."
-
-    return True, "ok"'''
-VERIFIER_SOLUTION = VERIFIER_STUDENT.replace(
-    "    if ...:\n        return False, \"This quote is not in that card.",
-    "    if quote.lower() not in card.lower():\n        return False, \"This quote is not in that card.")
-
-build("level4_make_it_prove_it.ipynb", [
+        return (False, f"The total is {total} €, over the {budget} € budget. Choose cheaper options.")
+    return (True, output.raw)''',
+'''def budget_guardrail(output):
+    total = find_total(output.raw)
+    if total is None:
+        return (False, "Your answer must end with a line exactly like 'TOTAL: 180 €'.")
+    if total > budget:
+        return (False, f"The total is {total} €, over the {budget} € budget. Choose cheaper options.")
+    return (True, output.raw)'''),
 md("""
-# Level 4 — Make it prove it 🔍✅
+## Mission 2: Test it before you trust it 🧪
 
-**Goal:** stop the AI from bluffing. It must **quote** the exact words it relies on, and **your code** checks the quote. If the check fails, the AI gets feedback and tries again.
-
-That loop (AI answers → code checks → feedback → retry) is what makes an **agent**. It's how the systems the adult builds at work stay trustworthy:
-
-![The agent loop](assets/agent.svg)
-
-**Time:** about 30–40 minutes.
+Never trust a guardrail you haven't tested. `FakeOutput` pretends to be an agent's answer, so we can test without waiting for the AI.
 """),
-code('__IMPORT__\ncards = load_cards("my_facts.txt")'),
-md("""
-## Mission 1 — Read an AI reply
+code('''ok_answer      = FakeOutput("Hostel 40 €, food 60 €, train 50 €\\nTOTAL: 150 €")
+too_expensive  = FakeOutput("Hotel 300 €\\nTOTAL: 300 €")
+forgot_total   = FakeOutput("It will be cheap, don't worry!")
 
-We'll ask the AI to answer in a structured way, as a **dictionary** (`dict`): labels with values. You read a value with `reply["label"]`.
+check(budget_guardrail(ok_answer)[0] == True,       "✅ Accepts a good budget",    hint="150 € is under 200 €: it should be accepted.")
+check(budget_guardrail(too_expensive)[0] == False,  "✅ Rejects an expensive one", hint="Your second if should be: if total > budget:")
+check(budget_guardrail(forgot_total)[0] == False,   "✅ Rejects a missing total")'''),
+md("""
+## Mission 3: Put the guardrail on the crew 🚀
+
+`guardrail=budget_guardrail` on the task. To **see** it work, make the budget really tight. 👉 Change `budget` to something hard, like 60, and watch for the 🛡️ shield in the office: ✗ red = rejected and sent back, ✓ green = accepted.
+
+If the agent still can't make it after 3 tries, the crew **stops** instead of handing you a wrong answer. That's a feature, not a bug!
+
+""" + WAIT),
+code('''budget = 200   # 👉 make it really tight, like 60
+
+budget_officer = Agent(
+    role="Budget officer",
+    goal="Make sure the trip costs at most {budget} € per person, travel included",
+    backstory="You count every euro and always use the calculator.",
+    tools=[calculator],
+    llm=llm,
+)
+
+budget_task = Task(
+    description="Make a budget per person for 2 days in {destination} (travel, sleep, food, activities). "
+                "The budget is {budget} € per person.",
+    expected_output="A short list of costs, then a last line exactly like: TOTAL: <number> €",
+    agent=budget_officer,
+    guardrail=budget_guardrail,
+)
+
+run_crew(Crew(agents=[budget_officer], tasks=[budget_task]),
+         inputs={"destination": destination, "budget": budget}, title=f"{budget} € in {destination}")''',
+'''budget = 60
+
+budget_officer = Agent(
+    role="Budget officer",
+    goal="Make sure the trip costs at most {budget} € per person, travel included",
+    backstory="You count every euro and always use the calculator.",
+    tools=[calculator],
+    llm=llm,
+)
+
+budget_task = Task(
+    description="Make a budget per person for 2 days in {destination} (travel, sleep, food, activities). "
+                "The budget is {budget} € per person.",
+    expected_output="A short list of costs, then a last line exactly like: TOTAL: <number> €",
+    agent=budget_officer,
+    guardrail=budget_guardrail,
+)
+
+run_crew(Crew(agents=[budget_officer], tasks=[budget_task]),
+         inputs={"destination": destination, "budget": budget}, title=f"{budget} € in {destination}")'''),
+md("""
+## Mission 4: An AI guardrail, in plain words 🗣️
+
+Some rules are hard to write in code: *"is this safe for teenagers?"*. CrewAI lets you write the rule as a sentence; a separate AI then judges the answer.
+
+👉 Write the rule your plan must follow (between the quotes).
+
+⚠️ With small models this guardrail can be less reliable than code: the judge is an AI too, so it can make mistakes. That's exactly why strict rules (like money) belong in code.
 """),
-code('''example_reply = {
-    "answer": "A raccoon called Bolt",
-    "card": 4,
-    "quote": "mascot is a raccoon called Bolt",
-}
+code('''budget = 200
 
-print(example_reply["answer"])
-print(example_reply["quote"])'''),
+planner = Agent(
+    role="Trip planner",
+    goal="Write a fun 2-day plan in {destination} for 4 friends aged 16 to 17",
+    backstory="You organise school trips. Your plans are realistic, safe and fun.",
+    llm=llm,
+)
+
+plan_task = Task(
+    description="Write a 2-day plan in {destination} for 4 friends travelling without adults.",
+    expected_output="Day 1 and Day 2, with morning, afternoon and evening.",
+    agent=planner,
+    guardrail="...",
+)
+
+run_crew(Crew(agents=[planner], tasks=[plan_task]), inputs={"destination": destination}, title="A safe weekend")''',
+'''budget = 200
+
+planner = Agent(
+    role="Trip planner",
+    goal="Write a fun 2-day plan in {destination} for 4 friends aged 16 to 17",
+    backstory="You organise school trips. Your plans are realistic, safe and fun.",
+    llm=llm,
+)
+
+plan_task = Task(
+    description="Write a 2-day plan in {destination} for 4 friends travelling without adults.",
+    expected_output="Day 1 and Day 2, with morning, afternoon and evening.",
+    agent=planner,
+    guardrail="The plan must be legal and safe for 16-17 year olds without adults: no bars, no clubs, "
+              "nothing that requires being 18.",
+)
+
+run_crew(Crew(agents=[planner], tasks=[plan_task]), inputs={"destination": destination}, title="A safe weekend")'''),
 md("""
-## Mission 2 — Write the verifier 🛡️
+## 🧠 What you learned
 
-A **verifier** is plain code, not AI: it can't be fooled by a confident tone. It returns two things: `True`/`False` (accepted or not) and a **feedback message** for the AI.
+| Idea | In CrewAI |
+|---|---|
+| **Guardrails** check work before it's accepted, and send feedback | `Task(..., guardrail=my_function)` |
+| Strict rules → code (can't be fooled) | a function returning `(True, ...)` or `(False, "feedback")` |
+| Judgment calls → an AI judge | `guardrail="a rule in plain words"` |
+| When a guardrail keeps failing, stop and tell a human | the crew stops after 3 tries |
 
-Rules 1 and 2 are written for you. 👉 **Rule 3 is your job:** reject the reply if the quote is **not in** the card.
+This is exactly how serious AI systems work, like the ones the adult builds at work: **the AI does the work, code checks the AI, and a person decides.**
 
-💡 In Python, `"cat" in "the cat sleeps"` is `True`, and `"dog" not in "the cat sleeps"` is also `True`. Use `.lower()` on both texts so capital letters don't matter.
+---
+### 🚩 Checkpoint 4
+Show the adult a ✗ followed by a ✓ in your office. Ask them how guardrails are used in their job! Then open **`level5_memory.ipynb`**.
 """),
-code(VERIFIER_STUDENT, VERIFIER_SOLUTION),
-md("""
-## Mission 3 — Test your verifier 🧪
+])
 
-Before trusting a checker, we test it. Here are three fake AI replies: one honest, one with an **invented quote**, one citing a card that **doesn't exist**. Your verifier should accept only the first.
+# ---------------------------------------------------------------------------
+# LEVEL 5: memory + the final crew
+# ---------------------------------------------------------------------------
+FINAL_CREW = '''researcher = Agent(
+    role="Trip researcher",
+    goal="Find fun, cheap activities and a cheap place to sleep in {destination}",
+    backstory="You have explored hundreds of cities on a student budget and you check online.",
+    tools=[web_search],
+    llm=llm,
+)
+budget_officer = Agent(
+    role="Budget officer",
+    goal="Keep the trip under {budget} € per person",
+    backstory="You count every euro and always use the calculator.",
+    tools=[calculator],
+    llm=llm,
+)
+planner = Agent(
+    role="Trip planner",
+    goal="Write a 2-day plan the group will love",
+    backstory="You organise trips for teenagers. You ALWAYS follow the lessons from previous trips.",
+    allow_delegation=True,
+    llm=llm,
+)
+
+research_task = Task(
+    description="Find 4 activities and 1 cheap place to sleep in {destination} for 4 teenagers, with prices.\\n"
+                "Lessons from previous trips:\\n{lessons}",
+    expected_output="A bullet list: name - what it is - price per person in €.",
+    agent=researcher,
+)
+budget_task = Task(
+    description="Make a budget per person for 2 days in {destination}. The budget is {budget} € per person.",
+    expected_output="A short list of costs, then a last line exactly like: TOTAL: <number> €",
+    agent=budget_officer,
+    context=[research_task],
+    guardrail=make_budget_guardrail(budget),
+)
+plan_task = Task(
+    description="Write a 2-day plan in {destination} for 4 friends.\\n"
+                "Lessons from previous trips (follow them!):\\n{lessons}",
+    expected_output="Day 1 and Day 2 with morning, afternoon and evening, and prices.",
+    agent=planner,
+    context=[research_task, budget_task],
+)
+
+crew = Crew(agents=[researcher, budget_officer, planner], tasks=[research_task, budget_task, plan_task])'''
+
+build("level5_memory.ipynb", [
+md("""
+# Level 5: A crew that learns 🧠
+
+Right now your crew has the memory of a goldfish 🐟: every run starts from zero. If you tell it *"we hate museums"*, it'll suggest museums again next time.
+
+**Memory** lets a crew keep useful lessons from previous runs, and get better each time:
+
+![The memory loop](assets/memory.svg)
+
+Here the memory is a small file, the **crew journal**, so you can see exactly what's inside. (CrewAI also has a built-in automatic version, `memory=True`, which does the same with a database.)
+
+At the end of this level you'll run your **final crew**, with all six ideas together.
 """),
-code('''honest     = {"answer": "test", "card": 1, "quote": cards[0][:25]}
-invented   = {"answer": "test", "card": 1, "quote": "The moon is made of cheese"}
-wrong_card = {"answer": "test", "card": 99, "quote": cards[0][:25]}
-
-check(my_verifier(honest, cards)[0], True, hint="An honest quote must be accepted.")
-check(my_verifier(invented, cards)[0], False, hint="Rule 3: an invented quote must be rejected.")
-check(my_verifier(wrong_card, cards)[0], False, hint="Rule 2 should reject card 99.")'''),
+code("__IMPORT__\nfrom workshop.ready_made import calculator, make_budget_guardrail"),
+code('destination = "Lyon"   # your city\nbudget = 200\n\nclear_journal()   # start with an empty memory'),
 md("""
-Three ✅? Your verifier works. 🎉
+## Mission 1: The final crew, first trip 🚀
 
-## Mission 4 — Run the agent 🔁
+This is everything you built: role-play, focused specialists, cooperation, tools and a guardrail. Look for `{lessons}` in the tasks: that's where the memory will go. For now, the journal is empty.
 
-`run_agent` does the full loop:
-1. searches your cards,
-2. asks the AI for an answer **plus** the card number **plus** the exact quote,
-3. runs **your** verifier,
-4. if it's rejected, sends your feedback back to the AI and tries again (3 tries max).
+""" + WAIT),
+code(FINAL_CREW + '''
 
-If nothing can be proven, it's **flagged for a human**, never hidden.
+trip_1 = run_crew(crew, inputs={"destination": destination, "budget": budget, "lessons": recall_lessons()},
+                  title=f"Trip 1: {destination}")'''),
+md("""
+## Mission 2: Give feedback 💬
+
+Read the plan. What would you and your friends change? 👉 Write your honest feedback: what you liked, what you'd never do, what's missing.
 """),
-code('run_agent("...", cards, my_verifier)',
-     'run_agent("What do the players eat before a home game?", cards, my_verifier)'),
-md("👉 Try your other secret questions, and one question that isn't in your cards. What happens?"),
-code('run_agent("...", cards, my_verifier)', 'run_agent("Who won the 1986 World Cup?", cards, my_verifier)'),
+code('feedback = "..."\ncheck(feedback != "..." and len(feedback) > 15, "✅ Feedback ready.", hint="Write at least one full sentence.")',
+     'feedback = "We don\'t like museums. We love street food, football and anything outdoors."\n'
+     'check(feedback != "..." and len(feedback) > 15, "✅ Feedback ready.", hint="Write at least one full sentence.")'),
 md("""
-## ⭐ Bonus mission — A stricter verifier
+## Mission 3: The coach writes lessons 📓
 
-At work, one check is: *does the value match the quote?* Let's do a mini version: **every number in the answer must also appear in the quote**. (If the bot says "131 points", the quote had better contain 131!)
-
-💡 `re.findall(r"\\d+", text)` gives the list of all numbers in a text. Complete Rule 4, then rerun Mission 3 and Mission 4 with `strict_verifier`.
+A **coach** agent reads the plan and your feedback, and writes lessons in the journal with the `remember_lesson` tool: tools and memory working together!
 """),
-code('''import re
+code('''coach = Agent(
+    role="Crew coach",
+    goal="Turn feedback into short, clear lessons so the crew does better next time",
+    backstory="You debrief teams after every mission. Your lessons are short and concrete.",
+    tools=[remember_lesson],
+    llm=llm,
+)
 
-def strict_verifier(reply, cards):
-    ok, feedback = my_verifier(reply, cards)   # rules 1, 2 and 3 first
-    if not ok:
-        return ok, feedback
+debrief = Task(
+    description="Here is the trip plan:\\n{plan}\\n\\nHere is the group's feedback:\\n{feedback}\\n\\n"
+                "Write 1 to 3 short lessons for the next trip. Save EACH lesson with the remember_lesson tool.",
+    expected_output="The list of lessons you saved.",
+    agent=coach,
+)
 
-    # Rule 4 (YOUR JOB): every number in the answer must be in the quote
-    numbers_in_answer = re.findall(r"\\d+", str(reply.get("answer")))
-    numbers_in_quote = re.findall(r"\\d+", str(reply.get("quote")))
-    for number in numbers_in_answer:
-        if ...:
-            return False, f"The number {number} is in your answer but not in your quote."
-
-    return True, "ok"
-
-run_agent("What is the record score?", cards, strict_verifier)''',
-'''import re
-
-def strict_verifier(reply, cards):
-    ok, feedback = my_verifier(reply, cards)   # rules 1, 2 and 3 first
-    if not ok:
-        return ok, feedback
-
-    # Rule 4 (YOUR JOB): every number in the answer must be in the quote
-    numbers_in_answer = re.findall(r"\\d+", str(reply.get("answer")))
-    numbers_in_quote = re.findall(r"\\d+", str(reply.get("quote")))
-    for number in numbers_in_answer:
-        if number not in numbers_in_quote:
-            return False, f"The number {number} is in your answer but not in your quote."
-
-    return True, "ok"
-
-run_agent("What is the record score?", cards, strict_verifier)'''),
+plan_text = trip_1.raw if trip_1 else "(no plan)"
+run_crew(Crew(agents=[coach], tasks=[debrief]), inputs={"plan": plan_text, "feedback": feedback}, title="Debrief")
+show_journal()'''),
 md("""
-## 🏁 You did it!
+The lessons are now in `crew_journal.json`. You can even open that file from the list on the left!
 
-In one afternoon, starting from zero, you:
+## Mission 4: Trip 2, with memory 🔁
 
-1. turned words into **vectors** and measured similarity with **cosine similarity**,
-2. used a real **embedding model** to search by meaning,
-3. built a **RAG** bot that answers from your own facts,
-4. made it an **agent** whose answers are **checked by code** before anyone trusts them.
+Same crew, same city. The only difference: `recall_lessons()` now gives the crew its journal. Does the new plan follow your feedback?
 
-That's the same architecture used by real AI systems in banks and tech companies. Seriously.
+""" + WAIT),
+code('''print("📓 The crew remembers:\\n" + recall_lessons())
+
+trip_2 = run_crew(crew, inputs={"destination": destination, "budget": budget, "lessons": recall_lessons()},
+                  title=f"Trip 2: {destination}")'''),
+md("""
+Compare trip 1 and trip 2. 👉 Did the crew learn? Write what changed:
+"""),
+code('what_changed = "..."', 'what_changed = "No more museums in trip 2, and more street food and outdoor activities."'),
+md("""
+## ⭐ Bonus: keep improving
+
+Give new feedback, run the coach again, then trip 3. The journal keeps growing: the crew improves with every run. You can also change `destination`: do the lessons still help in another city?
+
+## 🏁 You built a real agentic system
+
+| Big idea | What it does | Where you used it |
+|---|---|---|
+| 🎭 **Role-play** | An identity makes the agent focus and answer better | `role`, `goal`, `backstory` |
+| 🎯 **Focus** | One specialist per job | one task per agent |
+| 🤝 **Cooperation** | Agents pass work, check each other and ask for help | `context`, the critic, `allow_delegation` |
+| 🔧 **Tools** | Agents can act: search the web, compute, write to memory | `tools=[...]`, `@tool` |
+| 🛡️ **Guardrails** | Work is checked before it's accepted | `guardrail=...` |
+| 🧠 **Memory** | The crew learns from previous runs | the crew journal |
 
 ---
 ### 🚩 Final checkpoint
-Show the adult your agent catching a bad answer. Then tell them which part was the most surprising, and what you'd build next with this. 🚀
+Show the adult trip 1 and trip 2 side by side, and the journal. Then tell them: if you could give your crew one more tool, what would it be? 🚀
 """),
 ])
 

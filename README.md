@@ -1,76 +1,99 @@
-# Build your own expert bot 🤖
+# Build your own AI crew 🤖🤝
 
-A self-guided, ~3-hour workshop that takes a complete beginner (built for a 16–17-year-old who has never written code) from **"what's a variable?"** to a **self-checking AI agent** built on his own facts.
+A self-guided, ~3-hour workshop where a complete beginner (built for a 16–17-year-old who has never written code) builds a **crew of AI agents with CrewAI** that plans a weekend trip for 4 friends on a 200 € budget, and watches the agents work in a live **pixel-art office**.
 
-![The four levels](assets/journey.svg)
+![The five levels](assets/journey.svg)
 
-Everything runs **offline on one laptop**: no accounts, no API keys, nothing sent anywhere.
+Each level adds one of the key ideas behind real agentic systems:
 
-| Level | Notebook | He learns | He builds |
+| Level | Notebook | Big idea | What he builds |
 |---|---|---|---|
-| 1 | `level1_words_as_arrows.ipynb` | variables, vectors, dot product, **cosine similarity** | animals as arrows, a slider playground |
-| 2 | `level2_meaning_machine.ipynb` | **embeddings**: sentences as 384 numbers | search by meaning, odd-one-out, a similarity map |
-| 3 | `level3_build_your_expert_bot.ipynb` | **RAG**: retrieve, augment, generate | a bot that answers from his own fact cards |
-| 4 | `level4_make_it_prove_it.ipynb` | **verifiers and agents** | code that checks the AI's quotes, and a retry loop |
+| 1 | `level1_roleplay.ipynb` | 🎭 **Role-play** | a generic assistant vs a specialist with a real backstory |
+| 2 | `level2_crew.ipynb` | 🎯 **Focus** + 🤝 **Cooperation** | researcher, budget officer, planner and critic passing work along and asking each other for help |
+| 3 | `level3_tools.ipynb` | 🔧 **Tools** | web search, plus his own calculator tool |
+| 4 | `level4_guardrails.ipynb` | 🛡️ **Guardrails** | a budget check in code, and a safety rule in plain words |
+| 5 | `level5_memory.ipynb` | 🧠 **Memory** | a coach that writes lessons, so trip 2 is better than trip 1 |
 
-Every exercise is fill-in-the-blank (`...`) with an instant ✅ / ❌ check and a 💡 hint. A 🚩 checkpoint ends each level: a 5-minute chat with you.
+Every exercise is fill-in-the-blank with an instant ✅ / ❌ check and a 💡 hint, and every crew run plays out in the pixel office (agents typing, tool bubbles, papers flying between desks, guardrail shields turning ✓ or ✗). A 🚩 checkpoint ends each level: a 5-minute chat with you.
+
+The AI model runs **locally with Ollama**. Only the web search tool (level 3) needs internet.
 
 ---
 
-## Setup (once, at home, with internet: about 30–45 min, about 2.5 GB)
+## Setup (once, with internet: about 30 min and 5 GB)
 
-Use a **personal laptop** (not a work machine), with 8 GB RAM and 5 GB free.
+Use a laptop with **16 GB of RAM if possible** (8 GB works with the smaller model, see below) and about 8 GB free.
 
-1. Install **Python 3.10+** ([python.org](https://www.python.org/downloads/)). On Windows, tick *"Add python.exe to PATH"*.
+1. Install **Python 3.12** ([python.org](https://www.python.org/downloads/)). CrewAI supports 3.10 to 3.13, **not 3.14**. On Windows, tick *"Add python.exe to PATH"*.
 2. Install **Ollama** ([ollama.com/download](https://ollama.com/download)) and open it once.
 3. Clone this repo, then from its folder run:
    - macOS / Linux: `bash setup/setup_mac_linux.sh`
    - Windows: `powershell -ExecutionPolicy Bypass -File setup\setup_windows.ps1`
-4. **Switch the Wi-Fi off** and check that everything works offline:
+4. **Do the dry run** (a few minutes, Ollama open):
    - macOS / Linux: `source .venv/bin/activate && python setup/check_setup.py`
    - Windows: `.venv\Scripts\python.exe setup\check_setup.py`
 
-   You want five ✅ lines.
+   It checks the install, then runs real mini-crews to measure **how fast the model is**, whether it **actually uses tools**, and whether the **AI guardrail** works. It ends with a verdict and advice.
 5. **Move `solutions/` off his laptop.** It holds the solved version of every notebook.
 6. Print [`docs/student_guide.md`](docs/student_guide.md).
 
-**On the day:** make sure the Ollama app is running, then double-click `start_workshop.command` (Mac) or `start_workshop.bat` (Windows). JupyterLab opens at level 1.
+**On the day:** open Ollama, then double-click `start_workshop.command` (Mac) or `start_workshop.bat` (Windows).
+
+### Choosing the model
+
+| Model | Download | Good for |
+|---|---|---|
+| `qwen2.5:7b` (default) | 4.7 GB | better tool use and delegation; needs ~16 GB RAM to be comfortable |
+| `qwen2.5:3b` | 1.9 GB | older or 8 GB laptops; faster, but uses tools less reliably |
+
+To switch: `ollama pull qwen2.5:3b`, then set `WORKSHOP_MODEL=qwen2.5:3b` before starting (or edit `workshop/model.py`).
 
 ## Running the day
 
-| Time | Level | Checkpoint question for you to ask |
+| Time | Level | Checkpoint question |
 |---|---|---|
-| 0:00 | 1. Words as arrows | "Why are a cat and a tiger 0.998 similar when the tiger is much bigger?" |
-| 0:40 | 2. The meaning machine | "How would this help find the right page among 10,000 documents?" |
-| 1:20 | Break | |
-| 1:30 | 3. Build your expert bot | "Why does the AI invent answers without the cards, and not with them?" |
-| 2:30 | 4. Make it prove it | "Why is the checker plain code rather than another AI?" |
+| 0:00 | 1. Role-play | "Why is the specialist's answer better than the generic one?" |
+| 0:30 | 2. Crew | "What did the critic catch? Did the planner ask anyone for help?" |
+| 1:10 | Break | |
+| 1:20 | 3. Tools | "Why does the docstring matter? Why does the calculator check its input?" |
+| 1:55 | 4. Guardrails | "Why are money rules in code, and safety rules in words?" (a good moment to show your Lynx slide) |
+| 2:30 | 5. Memory | "What did the crew learn between trip 1 and trip 2?" |
 
-Running late? Levels 1–3 already tell a complete story. Running early? There's the ⭐ bonus at the end of level 4.
+Crew runs take **1 to 3 minutes** on a laptop CPU: the office keeps it watchable, and each notebook tells him to read ahead while it runs. Running late? Levels 1–4 already cover five of the six ideas.
 
 | If… | Then… |
 |---|---|
-| "The AI model isn't answering" | Open the Ollama app and rerun the cell. |
-| AI answers take over 30 s | `ollama pull qwen2.5:1.5b`, then set `LLM_MODEL = "qwen2.5:1.5b"` in `workshop_helpers.py`. |
-| A notebook seems stuck | **Kernel → Restart Kernel and Run All Cells**. |
-| Edits to `my_facts.txt` aren't picked up | Save the file (Ctrl/Cmd + S), then rerun the `load_cards` cell. |
+| "The crew stopped with an error" | Is Ollama open? Then rerun the cell: small models sometimes stumble. |
+| A guardrail stops the crew | That's expected with a very tight budget: the message explains it. |
+| The planner never delegates / an agent ignores its tool | Normal with small models: rerun once, or switch to `qwen2.5:7b`. |
+| Everything is very slow | Switch to `qwen2.5:3b` (see above). |
+| A notebook seems stuck | **Kernel → Restart Kernel**, then run the cells from the top. |
 
 ---
 
 ## For reviewers and contributors
 
 ```
-├── level1…level4_*.ipynb   ← generated: edit tools/build_notebooks.py instead
+├── level1…level5_*.ipynb   ← generated: edit tools/build_notebooks.py instead
 ├── solutions/              ← generated solved copies
 ├── tools/build_notebooks.py← single source of truth for all notebook content
-├── workshop_helpers.py     ← everything the notebooks call (plain, commented Python)
-├── my_facts.txt            ← example fact cards (he replaces them in level 3)
+├── workshop/               ← what `from workshop import *` gives the notebooks
+│   ├── office.py           ← listens to CrewAI events, drives the pixel office, run_crew()
+│   ├── pixel_office.js     ← the pixel-art office (anywidget, plain canvas)
+│   ├── tools.py            ← web_search (DuckDuckGo, no API key)
+│   ├── journal.py          ← the crew journal: remember_lesson tool + recall_lessons()
+│   ├── ready_made.py       ← calculator, budget guardrail… so each level can start fresh
+│   └── model.py            ← which Ollama model the agents use
 ├── assets/                 ← diagrams used in the notebooks and this README
 ├── docs/student_guide.md   ← printable guide for him
-├── setup/                  ← setup scripts + offline check
-└── tests/                  ← runs every notebook with stand-in models (no downloads)
+├── setup/                  ← setup scripts + check_setup.py (install check + real dry run)
+└── tests/                  ← runs everything against a fake Ollama server (no downloads)
 ```
 
 - **Change the content:** edit `tools/build_notebooks.py`, then run `python tools/build_notebooks.py`.
-- **Test:** `pip install -r tests/requirements.txt && pytest -q`. The tests swap in a tiny fake embedding model and a fake Ollama server. They check that the solutions run clean, that the student versions never crash on an unfilled blank, and that the helpers behave. CI runs the same tests on every push.
-- **Models:** `all-MiniLM-L6-v2` for embeddings (384 dimensions, about 90 MB) and `llama3.2:3b` through Ollama (about 2 GB). Both can be changed at the top of `workshop_helpers.py` or through `WORKSHOP_EMBED_MODEL` / `WORKSHOP_LLM_MODEL`.
+- **Test:** `pip install -r tests/requirements.txt && pytest -q`. A fake Ollama server stands in for the model and behaves like an obedient one (it calls each tool once, asks a coworker when delegation is on, and answers with a budget line). The tests run all ten notebooks end to end, check that every ✅ passes in the solutions, that the student versions never crash on an unfilled blank, and that the office sees tool use, delegation and guardrail events from a real CrewAI run. CI runs them on Linux, Windows and macOS.
+- **What the tests can't tell you:** how a real model behaves. That's what `setup/check_setup.py` is for, on the real laptop.
+- **Design notes:**
+  - `run_crew` starts the crew in a worker thread, because CrewAI refuses to start a crew from inside Jupyter's async event loop.
+  - Memory is a visible JSON "crew journal" rather than CrewAI's `memory=True`. It's more reliable with small local models, and he can open the file and see what the crew learned.
+  - CrewAI is pinned to `1.15.x` because its API moves fast.
