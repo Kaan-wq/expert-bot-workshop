@@ -198,13 +198,39 @@ code('what_i_noticed = "..."',
 md("""
 ## Mission 4: Change the character 🏴‍☠️
 
-Role-play changes **how** an agent answers, not just what. 👉 Give your guide a wild personality: a grumpy pirate, a sports commentator, a 90-year-old grandma... Change only the backstory, then run.
+Role-play changes **how** an agent answers, not just what. Let's hire a second guide with the same job but a wild personality: a grumpy pirate, a sports commentator, a 90-year-old grandma...
+
+👉 Write the new backstory, then run. (An agent's identity is set when you hire it, which is why we create a new `Agent` instead of editing the old one.)
 """),
-code('''guide.backstory = "..."
-run_crew(Crew(agents=[guide], tasks=[ideas_for_guide]), inputs={"destination": destination})''',
-'''guide.backstory = ("You are an over-excited football commentator who became a tour guide in {destination}. "
-                   "Every suggestion sounds like a goal in the final minute. You still give real prices.")
-run_crew(Crew(agents=[guide], tasks=[ideas_for_guide]), inputs={"destination": destination})'''),
+code('''wild_guide = Agent(
+    role=guide.role,
+    goal=guide.goal,
+    backstory="...",
+    llm=llm,
+)
+
+wild_ideas = Task(
+    description="Suggest 3 things to do in {destination} for 4 teenagers on a small budget.",
+    expected_output="3 suggestions, one line each, with a price per person.",
+    agent=wild_guide,
+)
+
+run_crew(Crew(agents=[wild_guide], tasks=[wild_ideas]), inputs={"destination": destination})''',
+'''wild_guide = Agent(
+    role=guide.role,
+    goal=guide.goal,
+    backstory="You are an over-excited football commentator who became a tour guide in {destination}. "
+              "Every suggestion sounds like a goal in the final minute. You still give real prices.",
+    llm=llm,
+)
+
+wild_ideas = Task(
+    description="Suggest 3 things to do in {destination} for 4 teenagers on a small budget.",
+    expected_output="3 suggestions, one line each, with a price per person.",
+    agent=wild_guide,
+)
+
+run_crew(Crew(agents=[wild_guide], tasks=[wild_ideas]), inputs={"destination": destination})'''),
 md("""
 ## 🧠 What you learned
 

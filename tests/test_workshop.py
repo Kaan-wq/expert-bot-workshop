@@ -107,3 +107,14 @@ def test_replay_needs_no_model():
     office = PixelOffice()
     office.replay([{"kind": "crew_start"}, {"kind": "agent_start", "agent": "A"}, {"kind": "crew_done"}])
     assert [e["kind"] for e in office.history] == ["crew_start", "agent_start", "crew_done"]
+
+
+def test_editing_a_backstory_between_runs_is_not_ignored():
+    # Regression: CrewAI rebuilds role/goal/backstory from the copy saved at the first
+    # run, so `agent.backstory = ...` was silently ignored on the next run.
+    guide = w.Agent(role="Guide", goal="g", backstory="A normal guide in {destination}.", llm=w.llm)
+    crew = w.Crew(agents=[guide], tasks=[w.Task(description="Ideas for {destination}", expected_output="3", agent=guide)])
+    w.run_crew(crew, inputs={"destination": "Lyon"}, show_office=False)
+    guide.backstory = "A grumpy pirate in {destination}."
+    w.run_crew(crew, inputs={"destination": "Lyon"}, show_office=False)
+    assert guide.backstory == "A grumpy pirate in Lyon."

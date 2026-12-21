@@ -194,9 +194,33 @@ def _kickoff_in_thread(crew, inputs):
     return box["result"]
 
 
+def _respect_edited_identities(crew):
+    """CrewAI saves an agent's role, goal and backstory the first time it runs, and
+    rebuilds them from that saved copy on every later run. So `agent.backstory = "..."`
+    between two runs would be silently ignored. If something was edited since the last
+    run, forget the saved copy so CrewAI uses the new text."""
+    for agent in crew.agents:
+        last = getattr(agent, "_workshop_last_identity", None)
+        now = (agent.role, agent.goal, agent.backstory)
+        if last is not None and now != last:
+            for field in ("_original_role", "_original_goal", "_original_backstory"):
+                if hasattr(agent, field):
+                    setattr(agent, field, None)
+
+
+def _remember_identities(crew):
+    for agent in crew.agents:
+        try:
+            object.__setattr__(agent, "_workshop_last_identity", (agent.role, agent.goal, agent.backstory))
+        except Exception:
+            pass
+
+
 def run_crew(crew, inputs=None, title=None, show_office=True):
     """Run a crew while showing it in the pixel office. Returns CrewAI's result."""
     from IPython.display import Markdown, display
+
+    _respect_edited_identities(crew)
 
     office = PixelOffice()
     roles = [a.role for a in crew.agents]
@@ -223,6 +247,7 @@ def run_crew(crew, inputs=None, title=None, show_office=True):
         time.sleep(0.6)  # let the last events arrive
         _OfficeListener.target = None
         office.finish()
+        _remember_identities(crew)
     seconds = time.time() - started
     display(Markdown(f"**🏁 Final answer** _(took {seconds:.0f} s)_\n\n---\n\n{result.raw}"))
     return result
