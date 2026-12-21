@@ -75,16 +75,16 @@ def test_agent_flags_for_human_when_never_proven(capsys):
 
 def test_meaning_map_always_finishes_even_with_crowded_points(monkeypatch):
     # Regression: the label-spacing loop used to cycle forever on some layouts.
+    # Runs in a thread with a deadline, so it also works on Windows (no SIGALRM there).
+    import threading
+
     import numpy as np
-    import signal
 
     rng = np.random.default_rng(0)
     fake = {f"s{i}": v / np.linalg.norm(v) for i, v in enumerate(rng.normal(size=(12, 384)))}
     monkeypatch.setattr(h, "embed", lambda t: fake[t])
     monkeypatch.setattr(h.plt, "show", lambda: None)
-    signal.signal(signal.SIGALRM, lambda *a: (_ for _ in ()).throw(TimeoutError("meaning_map hung")))
-    signal.alarm(10)
-    try:
-        h.meaning_map(list(fake))
-    finally:
-        signal.alarm(0)
+    worker = threading.Thread(target=h.meaning_map, args=(list(fake),), daemon=True)
+    worker.start()
+    worker.join(timeout=20)
+    assert not worker.is_alive(), "meaning_map hung"

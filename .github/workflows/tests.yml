@@ -2,7 +2,11 @@ name: tests
 on: [push, pull_request]
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -10,6 +14,7 @@ jobs:
           python-version: "3.12"
       - run: pip install -r tests/requirements.txt
       - name: Notebooks are up to date with tools/build_notebooks.py
+        shell: bash
         run: |
           pip install nbformat
           python tools/build_notebooks.py
