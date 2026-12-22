@@ -77,7 +77,18 @@ if ($Uv) {
   Write-Host "== 2/5  Creating the workshop environment (.venv, with Python 3.12 in .uv\) =="
   if (-not (Test-Path $VenvPy)) {
     & $Uv venv --python 3.12 .venv
-    if ($LASTEXITCODE -ne 0) { Fail "creating the .venv folder. Delete .venv and run this again." }
+    if ($LASTEXITCODE -ne 0) {
+      # Some antivirus programs block uv while it copies python.exe / pythonw.exe ("os error 2").
+      # Python's own venv tool copies them differently: try it with the Python uv just downloaded.
+      Write-Host "uv couldn't create .venv (often an antivirus): trying with Python's own venv tool..." -ForegroundColor Yellow
+      Remove-Item -Recurse -Force .venv -ErrorAction SilentlyContinue
+      $managed = Get-ChildItem (Join-Path $KitDir ".uv\python") -Directory -Filter "cpython-3.12*" -ErrorAction SilentlyContinue | Select-Object -First 1
+      if ($managed) { & (Join-Path $managed.FullName "python.exe") -m venv .venv }
+      if (-not (Test-Path $VenvPy)) {
+        Fail ("creating the .venv folder. Move the workshop folder out of Downloads (e.g. to C:\workshop), " +
+              "delete .venv there, and run this again. If it still fails, an antivirus is blocking python.exe.")
+      }
+    }
   }
   & $Uv pip install --python $VenvPy -r setup\requirements.txt
   if ($LASTEXITCODE -ne 0) {
