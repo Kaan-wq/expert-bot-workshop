@@ -25,20 +25,47 @@ The AI model runs **locally with Ollama**. Only the web search tool (level 3) ne
 
 Use a laptop with **16 GB of RAM if possible** (8 GB works with the smaller model, see below) and about 8 GB free.
 
-1. Install **Python 3.12** ([python.org](https://www.python.org/downloads/)). CrewAI supports 3.10 to 3.13, **not 3.14**. On Windows, tick *"Add python.exe to PATH"*.
+### On a Mac (recommended: everything stays inside the workshop folder)
+
+1. Install the two tools with [Homebrew](https://brew.sh) (install Homebrew first if `brew` isn't found):
+   ```bash
+   brew install uv ollama
+   ```
+   `uv` brings its own Python 3.12, so the Mac's Python doesn't matter. Homebrew's Ollama does **not** start at login.
+2. Get the workshop: `git clone https://github.com/Kaan-wq/expert-bot-workshop.git` (or on GitHub: **Code → Download ZIP**, then unzip), and open a Terminal in that folder (`cd expert-bot-workshop`).
+3. Run the setup:
+   ```bash
+   bash setup/setup_mac_linux.sh
+   ```
+   It puts Python in `.uv/`, the packages in `.venv/` and the AI model (4.7 GB) in `.ollama/`, all inside the folder.
+4. **Do the dry run** (a few minutes). Ollama must be running, so open a **second** Terminal tab in the same folder and run:
+   ```bash
+   OLLAMA_MODELS="$PWD/.ollama" ollama serve
+   ```
+   Then, in the first tab:
+   ```bash
+   source .venv/bin/activate && python setup/check_setup.py
+   ```
+   It checks the install, then runs real mini-crews to measure **how fast the model is**, whether it **actually uses tools**, and whether the **AI guardrail** works. It ends with a verdict and advice. Afterwards, stop Ollama with Ctrl+C in the second tab.
+
+### On Windows
+
+1. Install **Python 3.12** ([python.org](https://www.python.org/downloads/)), ticking *"Add python.exe to PATH"*. CrewAI supports 3.10 to 3.13, **not 3.14**.
 2. Install **Ollama** ([ollama.com/download](https://ollama.com/download)) and open it once.
-3. Clone this repo, then from its folder run:
-   - macOS / Linux: `bash setup/setup_mac_linux.sh`
-   - Windows: `powershell -ExecutionPolicy Bypass -File setup\setup_windows.ps1`
-4. **Do the dry run** (a few minutes, Ollama open):
-   - macOS / Linux: `source .venv/bin/activate && python setup/check_setup.py`
-   - Windows: `.venv\Scripts\python.exe setup\check_setup.py`
+3. Download the workshop (**Code → Download ZIP** on GitHub, then unzip), open PowerShell in the folder and run:
+   `powershell -ExecutionPolicy Bypass -File setup\setup_windows.ps1`
+4. **Do the dry run** (Ollama open): `.venv\Scripts\python.exe setup\check_setup.py`
 
-   It checks the install, then runs real mini-crews to measure **how fast the model is**, whether it **actually uses tools**, and whether the **AI guardrail** works. It ends with a verdict and advice.
-5. **Move `solutions/` off his laptop.** It holds the solved version of every notebook.
-6. Print [`docs/student_guide.md`](docs/student_guide.md).
+On Windows, Python and Ollama are installed system-wide and the model goes to Ollama's usual folder: the cleanup script lists what to uninstall afterwards.
 
-**On the day:** double-click `start_workshop.command` (Mac; or `bash start_workshop.command` on Linux). It starts Ollama with the model kept inside the folder, opens JupyterLab, and stops Ollama again when you close it (Ctrl+C or close the window). On Windows: open Ollama, then double-click `start_workshop.bat`.
+### Then, on any computer
+
+- **Move `solutions/` off his laptop.** It holds the solved version of every notebook.
+- Print [`docs/student_guide.md`](docs/student_guide.md).
+
+**On the day:**
+- **Mac:** double-click `start_workshop.command` (the first time, macOS may refuse to open it: right-click → **Open**, or run `bash start_workshop.command` in a Terminal). It starts Ollama with the model from the folder, opens JupyterLab, and stops Ollama when you're done (Ctrl+C twice in its window, or close the window).
+- **Windows:** open the Ollama app, then double-click `start_workshop.bat`.
 
 ### Choosing the model
 
