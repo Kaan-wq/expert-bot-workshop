@@ -17,6 +17,21 @@ IMPORT_STUDENT = 'from workshop import *\nprint(f"✅ Ready! Your agents\' brain
 IMPORT_SOLUTION = ("import sys; sys.path.insert(0, '..')  # solutions live one folder down\n" + IMPORT_STUDENT)
 
 
+def _with_embedded_images(text):
+    """Put the diagrams INSIDE the notebook (cell attachments): no file to fetch, they show instantly.
+    assets/*.png are made from assets/*.svg (2x resolution); regenerate them when you change a diagram."""
+    import base64
+    import re
+    cell = nbf.v4.new_markdown_cell(text)
+    for path in re.findall(r"\]\(((?:\.\./)*assets/([\w-]+\.svg))\)", text):
+        png = path[1][:-4] + ".png"   # PNG, not SVG: JupyterLab hides SVG pictures in notebooks it doesn't trust yet
+        with open(os.path.join(KIT, "assets", png), "rb") as f:
+            data = base64.b64encode(f.read()).decode()
+        cell.attachments = dict(cell.get("attachments", {}), **{png: {"image/png": data}})
+        cell.source = cell.source.replace("](" + path[0] + ")", "](attachment:" + png + ")")
+    return cell
+
+
 def md(t):
     return ("md", t.strip("\n"))
 
@@ -36,7 +51,7 @@ def build(name, cells):
                     text = text.replace("](assets/", "](../assets/")
                     if text.startswith("# "):
                         text = text.replace("\n", "\n\n> 🔑 **Solution version**: try the normal notebook first!\n", 1)
-                nb.cells.append(nbf.v4.new_markdown_cell(text))
+                nb.cells.append(_with_embedded_images(text))
             else:
                 src = c[1] if variant == "student" else c[2]
                 src = src.replace("__IMPORT__", IMPORT_STUDENT if variant == "student" else IMPORT_SOLUTION)

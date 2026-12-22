@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" width="960" height="300" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7B5EA7"/></marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="300" rx="14" fill="#FBF9F4"/>
+  <text x="480" y="36" text-anchor="middle" font-size="20" font-weight="700" fill="#14181F">Chaque lancement rend le suivant meilleur</text>
+  <g text-anchor="middle">
+    <rect x="40" y="90" width="190" height="110" rx="12" fill="#FFFFFF" stroke="#11786A" stroke-width="3"/>
+    <text x="135" y="132" font-size="19" font-weight="700" fill="#14181F">1. L'équipe</text>
+    <text x="135" y="158" font-size="15" fill="#4A5361">planifie un voyage</text>
+
+    <rect x="275" y="90" width="190" height="110" rx="12" fill="#FFFFFF" stroke="#E9A23B" stroke-width="3"/>
+    <text x="370" y="132" font-size="19" font-weight="700" fill="#14181F">2. Toi</text>
+    <text x="370" y="158" font-size="15" fill="#4A5361">donnes ton avis</text>
+    <text x="370" y="178" font-size="14" fill="#6A6255">« pas de musées ! »</text>
+
+    <rect x="510" y="90" width="190" height="110" rx="12" fill="#FFFFFF" stroke="#2A6F97" stroke-width="3"/>
+    <text x="605" y="132" font-size="19" font-weight="700" fill="#14181F">3. Le coach</text>
+    <text x="605" y="158" font-size="15" fill="#4A5361">écrit des leçons</text>
+    <text x="605" y="178" font-size="14" fill="#6A6255">l'outil remember_lesson</text>
+
+    <rect x="745" y="90" width="180" height="110" rx="12" fill="#7B5EA7"/>
+    <text x="835" y="132" font-size="19" font-weight="700" fill="#FBF9F4">4. Journal</text>
+    <text x="835" y="158" font-size="15" fill="#EDE7F6">crew_journal.json</text>
+  </g>
+  <g stroke="#7B5EA7" stroke-width="3" fill="none">
+    <line x1="232" y1="145" x2="271" y2="145" marker-end="url(#m)"/>
+    <line x1="467" y1="145" x2="506" y2="145" marker-end="url(#m)"/>
+    <line x1="702" y1="145" x2="741" y2="145" marker-end="url(#m)"/>
+    <path d="M835,202 C835,280 135,280 135,206" stroke-dasharray="9 6" marker-end="url(#m)"/>
+  </g>
+  <text x="485" y="272" text-anchor="middle" font-size="15" font-weight="700" fill="#7B5EA7">lancement suivant : l'équipe reçoit les leçons</text>
+</svg>

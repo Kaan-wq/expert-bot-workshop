@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 330" width="960" height="330" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6A6255"/></marker>
+    <marker id="d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7B5EA7"/></marker>
+  </defs>
+  <rect x="0" y="0" width="960" height="330" rx="14" fill="#FBF9F4"/>
+  <text x="480" y="36" text-anchor="middle" font-size="20" font-weight="700" fill="#14181F">Un travail chacun, et ils se passent le relais</text>
+  <g font-size="15" text-anchor="middle">
+    <rect x="25" y="80" width="190" height="120" rx="12" fill="#FFFFFF" stroke="#E9A23B" stroke-width="3"/>
+    <text x="120" y="114" font-size="19" font-weight="700" fill="#14181F">Chercheur</text>
+    <text x="120" y="142" fill="#4A5361">trouve des activités</text>
+    <text x="120" y="162" fill="#4A5361">et un logement</text>
+
+    <rect x="265" y="80" width="190" height="120" rx="12" fill="#FFFFFF" stroke="#2A6F97" stroke-width="3"/>
+    <text x="360" y="114" font-size="19" font-weight="700" fill="#14181F">Trésorier</text>
+    <text x="360" y="142" fill="#4A5361">compte chaque euro</text>
+    <text x="360" y="162" fill="#4A5361">TOTAL: 185 €</text>
+
+    <rect x="505" y="80" width="190" height="120" rx="12" fill="#FFFFFF" stroke="#11786A" stroke-width="3"/>
+    <text x="600" y="114" font-size="19" font-weight="700" fill="#14181F">Planificateur</text>
+    <text x="600" y="142" fill="#4A5361">écrit le</text>
+    <text x="600" y="162" fill="#4A5361">plan de 2 jours</text>
+
+    <rect x="745" y="80" width="190" height="120" rx="12" fill="#FFFFFF" stroke="#C2552E" stroke-width="3"/>
+    <text x="840" y="114" font-size="19" font-weight="700" fill="#14181F">Critique</text>
+    <text x="840" y="142" fill="#4A5361">vérifie le plan</text>
+    <text x="840" y="162" fill="#4A5361">Score: 8/10</text>
+  </g>
+  <line x1="217" y1="140" x2="261" y2="140" stroke="#6A6255" stroke-width="3" marker-end="url(#a)"/>
+  <line x1="457" y1="140" x2="501" y2="140" stroke="#6A6255" stroke-width="3" marker-end="url(#a)"/>
+  <line x1="697" y1="140" x2="741" y2="140" stroke="#6A6255" stroke-width="3" marker-end="url(#a)"/>
+  <text x="480" y="64" text-anchor="middle" font-size="15" fill="#6A6255"><tspan font-weight="700">context</tspan> : chaque agent lit le travail des précédents</text>
+  <path d="M600,202 C600,290 120,290 120,206" fill="none" stroke="#7B5EA7" stroke-width="3" stroke-dasharray="9 6" marker-end="url(#d)"/>
+  <text x="360" y="300" text-anchor="middle" font-size="15" font-weight="700" fill="#7B5EA7">délégation : « Tu trouves une auberge moins chère ? »</text>
+</svg>

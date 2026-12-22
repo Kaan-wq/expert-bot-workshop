@@ -67,8 +67,14 @@ def test_student_version_has_something_to_do(path):
 
 @pytest.mark.parametrize("path", STUDENT + SOLUTIONS + FR_STUDENT + FR_SOLUTIONS, ids=os.path.basename)
 def test_images_exist(path):
+    """Diagrams are embedded in the notebooks (cell attachments), so they show instantly."""
     nb = nbformat.read(path, as_version=4)
+    seen = 0
     for c in nb.cells:
         if c.cell_type == "markdown":
-            for img in re.findall(r"\]\(([^)]+\.svg)\)", c.source):
-                assert os.path.exists(os.path.join(os.path.dirname(path), img)), img
+            assert not re.findall(r"\]\((?!attachment:)([^)]+\.(?:svg|png))\)", c.source), "a diagram still points to a file"
+            for name in re.findall(r"\]\(attachment:([^)]+)\)", c.source):
+                assert "image/png" in c.get("attachments", {}).get(name, {}), name
+                seen += 1
+    if os.path.basename(path).startswith(("level1", "niveau1")):
+        assert seen == 1
