@@ -23,9 +23,36 @@ jobs:
         if: runner.os == 'Windows'
         shell: powershell
         run: |
-          foreach ($f in @("setup_windows.ps1", "cleanup_windows.ps1")) {
+          foreach ($f in @("setup_windows.ps1", "cleanup_windows.ps1", "start_windows.ps1")) {
             $errors = $null
             [System.Management.Automation.Language.Parser]::ParseFile("$PWD\setup\$f", [ref]$null, [ref]$errors) | Out-Null
             if ($errors) { $errors; exit 1 } else { "${f}: syntax ok" }
           }
       - run: pytest -q
+
+  # The real install, start button, setup check and cleanup, on a fresh machine,
+  # with the real portable uv and Ollama and a tiny model (the workshop uses qwen2.5:7b).
+  real-setup:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    env:
+      E2E_REAL_OLLAMA: "1"
+      WORKSHOP_MODEL: qwen2.5:0.5b
+    steps:
+      - uses: actions/checkout@v4
+      - name: Hide any uv already on the runner (the setup must download its own)
+        shell: bash
+        run: |
+          for u in $(which -a uv uvx 2>/dev/null); do mv "$u" "$u.hidden" || sudo mv "$u" "$u.hidden" || true; done
+          which uv || echo "no uv on PATH"
+      - name: Setup, start button, setup check, cleanup (macOS)
+        if: runner.os == 'macOS'
+        run: bash tests/e2e_setup.sh
+      - name: Setup, start button, setup check, cleanup (Windows)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tests\e2e_setup.ps1

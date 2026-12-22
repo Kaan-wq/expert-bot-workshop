@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Stand-in for Ollama in the end-to-end setup test: "serve" runs the fake server, "pull" does nothing.
+case "$1" in
+  serve) exec "${FAKE_OLLAMA_PYTHON:-python3}" "$(dirname "$0")/../fake_ollama.py" 11434 ;;
+  *) echo "fake ollama: $*"; exit 0 ;;
+esac

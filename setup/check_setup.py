@@ -1,14 +1,20 @@
-"""
-Run this on the workshop laptop AFTER the setup script, with the Ollama app open:
+r"""
+Run this on the workshop laptop AFTER the setup script:
 
-    python setup/check_setup.py
+    macOS / Linux:  .venv/bin/python setup/check_setup.py
+    Windows:        .venv\Scripts\python.exe setup\check_setup.py
+
+If Ollama isn't running, it starts it (with the model from the workshop folder) and stops it at the end.
 
 It checks the installation, then does a real dry run with the AI model:
 how fast it answers, whether it actually uses tools, and whether it can act
 as a guardrail judge. It ends with a clear verdict.
 """
+import atexit
 import json
 import os
+import shutil
+import subprocess
 import sys
 import time
 import urllib.request
@@ -17,6 +23,44 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 os.environ.setdefault("WORKSHOP_JOURNAL", os.path.join(os.path.dirname(os.path.abspath(__file__)), "_check_journal.json"))
 
 problems, warnings = [], []
+KIT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _ollama_answers():
+    try:
+        with urllib.request.urlopen("http://localhost:11434/api/tags", timeout=3):
+            return True
+    except Exception:
+        return False
+
+
+def start_ollama_if_needed():
+    """Like start_workshop: run Ollama with the model kept in the workshop folder, and stop it at the end."""
+    if os.environ.get("WORKSHOP_OLLAMA_URL") or _ollama_answers():
+        return
+    exe = "ollama.exe" if os.name == "nt" else "ollama"
+    candidates = [os.path.join(KIT, ".ollama", "app", exe), shutil.which("ollama"),
+                  os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", "Ollama", exe)]
+    ollama = next((c for c in candidates if c and os.path.isfile(c)), None)
+    if not ollama:
+        return  # the Ollama check below explains what to do
+    print("(starting Ollama for this check)")
+    env = dict(os.environ, OLLAMA_MODELS=os.path.join(KIT, ".ollama"))
+    log = open(os.path.join(KIT, ".ollama-server.log"), "ab")
+    server = subprocess.Popen([ollama, "serve"], env=env, stdout=log, stderr=log)
+
+    def stop():
+        if os.name == "nt":
+            subprocess.run(["taskkill", "/PID", str(server.pid), "/T", "/F"], capture_output=True)
+        else:
+            server.terminate()
+        log.close()
+
+    atexit.register(stop)
+    for _ in range(30):
+        if _ollama_answers():
+            return
+        time.sleep(1)
 
 
 def step(label, fn):
@@ -49,9 +93,10 @@ def ollama_and_model():
         with urllib.request.urlopen(OLLAMA_URL + "/api/tags", timeout=5) as r:
             names = [m["name"] for m in json.loads(r.read())["models"]]
     except Exception:
-        raise RuntimeError("Ollama isn't answering. Open the Ollama app and try again.")
+        raise RuntimeError("Ollama isn't answering, and couldn't be started. Run the setup script again.")
     if MODEL not in names and f"{MODEL}:latest" not in names:
-        raise RuntimeError(f"Model {MODEL} isn't downloaded. Run: ollama pull {MODEL}")
+        raise RuntimeError(f"Model {MODEL} isn't there. If the Ollama app is running, quit it (it uses another "
+                           "models folder) and run this check again. Otherwise, run the setup script again.")
     return MODEL
 
 
@@ -112,6 +157,7 @@ def dry_run_ai_guardrail():
 
 
 print("Checking the workshop laptop...\n")
+start_ollama_if_needed()
 step("Python version (3.10 to 3.13)", python_version)
 step("Python packages", packages)
 if step("Ollama running, with the model downloaded", ollama_and_model):
