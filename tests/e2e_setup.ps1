@@ -26,7 +26,7 @@ if ($env:E2E_REAL_OLLAMA) {
 Write-Host "### start button"
 $out = (cmd /c "set WORKSHOP_START_SMOKE=1&& start_workshop.bat < nul" 2>&1 | Out-String)
 Write-Host $out
-Assert ($out -match "workshop imports fine") "start button didn't run the workshop"
+Assert ($out -match "Ollama answers with") "start button didn't start Ollama with the model"
 Assert ($out -match "Ollama stopped") "start button didn't stop Ollama"
 Start-Sleep -Seconds 2
 Assert (-not (Ollama-Answers)) "start button left Ollama running"

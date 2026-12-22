@@ -6,6 +6,7 @@ Set-Location $KitDir
 $Model = if ($env:WORKSHOP_MODEL) { $env:WORKSHOP_MODEL } else { "qwen2.5:7b" }
 $env:OLLAMA_MODELS = Join-Path $KitDir ".ollama"   # the model lives inside this folder
 $VenvPy = Join-Path $KitDir ".venv\Scripts\python.exe"
+$First = if ($env:WORKSHOP_LANG -like "fr*") { "fr\niveau1_jeu_de_role.ipynb" } else { "level1_roleplay.ipynb" }
 
 function Get-OllamaModels() {
   try { return ,@((Invoke-RestMethod -Uri "http://localhost:11434/api/tags" -TimeoutSec 3).models | ForEach-Object { $_.name }) }
@@ -57,12 +58,12 @@ if ($null -ne $running) {
 $code = 0
 try {
   if ($env:WORKSHOP_START_SMOKE) {   # used by the automatic tests instead of opening JupyterLab
-    & $VenvPy -c "import workshop; print('workshop imports fine')"
+    & $VenvPy -c "import json, os, urllib.request; import workshop; tags = json.load(urllib.request.urlopen('http://localhost:11434/api/tags')); names = [m['name'] for m in tags['models']]; model = os.environ.get('WORKSHOP_MODEL', 'qwen2.5:7b'); assert model in names, names; print('workshop imports fine; Ollama answers with', model)"
     $code = $LASTEXITCODE
   } else {
     Write-Host "Opening JupyterLab in your browser."
     Write-Host "When you're done: close this window."
-    & $VenvPy -m jupyter lab level1_roleplay.ipynb
+    & $VenvPy -m jupyter lab $First
   }
 } finally {
   if ($server) {

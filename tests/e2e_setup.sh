@@ -18,7 +18,7 @@ curl -s localhost:11434/api/tags >/dev/null && { echo "setup left Ollama running
 if [ -n "${E2E_REAL_OLLAMA:-}" ] && ! command -v ollama >/dev/null; then test -x .ollama/app/ollama; ls .ollama/manifests >/dev/null; fi
 
 echo "### start button"; WORKSHOP_START_SMOKE=1 bash start_workshop.command | tee /tmp/e2e_start.log
-grep -q "workshop imports fine" /tmp/e2e_start.log
+grep -q "Ollama answers with" /tmp/e2e_start.log
 grep -q "Ollama stopped" /tmp/e2e_start.log
 sleep 1; curl -s localhost:11434/api/tags >/dev/null && { echo "start button left Ollama running"; exit 1; }
 

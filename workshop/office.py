@@ -9,6 +9,8 @@ import os
 import threading
 import time
 
+from .i18n import lang, t
+
 from crewai.events import BaseEventListener
 
 COLORS = ["#E9A23B", "#2A6F97", "#11786A", "#C2552E", "#7B5EA7", "#3E8E5A"]
@@ -26,10 +28,12 @@ try:
         _esm = _JS
         agents = traitlets.List([]).tag(sync=True)
         title = traitlets.Unicode("Mission control").tag(sync=True)
+        lang = traitlets.Unicode("en").tag(sync=True)
         history = traitlets.List([]).tag(sync=True)
 
         def __init__(self, **kwargs):
             super().__init__(**kwargs)
+            self.lang = lang()
             self.events = []
             self._lock = threading.Lock()
 
@@ -216,6 +220,20 @@ def _remember_identities(crew):
             pass
 
 
+_FR_RULE = "Réponds toujours en français."
+
+
+def _answer_in_french(crew):
+    """French mode: ask every task to answer in French (CrewAI's own instructions are in English)."""
+    if lang() != "fr":
+        return
+    for task in crew.tasks:
+        for attr in ("description", "_original_description"):
+            text = getattr(task, attr, None)
+            if text and _FR_RULE not in text:
+                setattr(task, attr, text + "\n\n" + _FR_RULE)
+
+
 def run_crew(crew, inputs=None, title=None, show_office=True):
     """Run a crew while showing it in the pixel office. Returns CrewAI's result."""
     from IPython.display import Markdown, display
@@ -226,7 +244,8 @@ def run_crew(crew, inputs=None, title=None, show_office=True):
     roles = [a.role for a in crew.agents]
     if show_office:
         display(office)
-    office.start(roles, title or "Plan the trip")
+    office.start(roles, title or t("Plan the trip", "Organiser le voyage"))
+    _answer_in_french(crew)
     _OfficeListener.target = office
     started = time.time()
     try:
@@ -234,14 +253,18 @@ def run_crew(crew, inputs=None, title=None, show_office=True):
     except Exception as error:
         office.push({"kind": "error", "detail": str(error)[:150], "t": time.time()})
         if "guardrail" in str(error).lower():
-            print("🛡️ The crew stopped with an error: the guardrail rejected the work every time,")
-            print("   so the crew stopped instead of giving you a wrong answer. That's the guardrail doing its job!")
-            print("   Last feedback:", str(error).split("Last error:")[-1].strip()[:300])
-            print("💡 Make the task possible (e.g. a less extreme budget) or improve the agent's backstory, then run again.")
+            print(t("🛡️ The crew stopped with an error: the guardrail rejected the work every time,",
+                    "🛡️ L'équipe s'est arrêtée : le garde-fou a refusé le travail à chaque essai,"))
+            print(t("   so the crew stopped instead of giving you a wrong answer. That's the guardrail doing its job!",
+                    "   donc l'équipe s'arrête au lieu de te donner une mauvaise réponse. Le garde-fou fait son travail !"))
+            print(t("   Last feedback:", "   Dernier retour :"), str(error).split("Last error:")[-1].strip()[:300])
+            print(t("💡 Make the task possible (e.g. a less extreme budget) or improve the agent's backstory, then run again.",
+                    "💡 Rends la tâche possible (par ex. un budget moins extrême) ou améliore l'histoire de l'agent, puis relance."))
         else:
-            print("⚠️ The crew stopped with an error:")
+            print(t("⚠️ The crew stopped with an error:", "⚠️ L'équipe s'est arrêtée avec une erreur :"))
             print("  ", str(error)[:400])
-            print("💡 Is the Ollama app running? Then run the cell again: small AI models sometimes stumble.")
+            print(t("💡 Is the Ollama app running? Then run the cell again: small AI models sometimes stumble.",
+                    "💡 Ollama tourne-t-il ? Relance la cellule : les petits modèles d'IA trébuchent parfois."))
         return None
     finally:
         time.sleep(0.6)  # let the last events arrive
@@ -249,7 +272,7 @@ def run_crew(crew, inputs=None, title=None, show_office=True):
         office.finish()
         _remember_identities(crew)
     seconds = time.time() - started
-    display(Markdown(f"**🏁 Final answer** _(took {seconds:.0f} s)_\n\n---\n\n{result.raw}"))
+    display(Markdown(f"**🏁 {t('Final answer', 'Réponse finale')}** _({t('took', 'en')} {seconds:.0f} s)_\n\n---\n\n{result.raw}"))
     return result
 
 
@@ -258,7 +281,7 @@ def show_each_step(result):
     from IPython.display import Markdown, display
 
     if result is None:
-        print("No result to show.")
+        print(t("No result to show.", "Aucun résultat à afficher."))
         return
     for out in result.tasks_output:
         display(Markdown(f"#### 🧑‍💼 {out.agent}\n\n{out.raw}\n\n---"))

@@ -187,3 +187,18 @@ def test_ready_to_run_spots_blanks(capsys):
     assert "agent 1: role" in capsys.readouterr().out
     a.role, t.expected_output = "Writer", "A poem"
     assert ready_to_run(Crew(agents=[a], tasks=[t])) is True
+
+
+def test_french_mode(monkeypatch, capsys):
+    from workshop import Agent, Crew, Task, check, llm, show_badge
+    from workshop.office import _answer_in_french
+    shown = _capture(monkeypatch)
+    monkeypatch.setenv("WORKSHOP_LANG", "fr")
+    show_badge("Léa")
+    check(False, hint="essaie")
+    assert "Architecte d'agents" in shown[0] and "Pas encore" in capsys.readouterr().out
+    a = Agent(role="Guide", goal="g", backstory="b", llm=llm)
+    task = Task(description="Propose 3 idées.", expected_output="3 lignes", agent=a)
+    _answer_in_french(Crew(agents=[a], tasks=[task]))
+    _answer_in_french(Crew(agents=[a], tasks=[task]))
+    assert task.description.count("Réponds toujours en français.") == 1

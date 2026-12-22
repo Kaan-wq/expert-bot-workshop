@@ -18,7 +18,8 @@ jobs:
         run: |
           pip install nbformat
           python tools/build_notebooks.py
-          git diff --exit-code -- '*.ipynb' || (echo "Run: python tools/build_notebooks.py and commit the result" && exit 1)
+          python tools/build_notebooks_fr.py
+          git status --porcelain -- '*.ipynb' | grep . && (echo "Run: python tools/build_notebooks.py and tools/build_notebooks_fr.py, and commit the result" && exit 1) || true
       - name: Windows scripts parse
         if: runner.os == 'Windows'
         shell: powershell

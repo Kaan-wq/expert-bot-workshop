@@ -24,7 +24,8 @@ Start-Sleep -Seconds 1
 
 Write-Host "== Workshop files in $KitDir =="
 $paths = @(".venv", ".uv", ".crewai", "solutions\.crewai", "crew_journal.json", "solutions\crew_journal.json",
-           "setup\_check_journal.json", ".ollama-server.log", ".ollama-server.err.log")
+           "setup\_check_journal.json", "fr\.crewai", "fr\solutions\.crewai", "fr\crew_journal.json",
+           "fr\solutions\crew_journal.json", ".ollama-server.log", ".ollama-server.err.log")
 if (-not $KeepModel) { $paths += ".ollama" }   # the portable Ollama and the AI model
 foreach ($p in $paths) { Remove-IfThere (Join-Path $KitDir $p) }
 if ($KeepModel) { Write-Host "kept .ollama (Ollama and the AI model, -KeepModel)" }

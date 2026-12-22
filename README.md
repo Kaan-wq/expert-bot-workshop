@@ -48,6 +48,10 @@ Use a laptop with **16 GB of RAM if possible** (8 GB works with the smaller mode
 
 **On the day**, double-click the start button: **`start_workshop.command`** on a Mac, **`start_workshop.bat`** on Windows. It starts Ollama with the model from the folder, opens JupyterLab, and stops Ollama when you close its window. The first time on a Mac, macOS may refuse to open it: right-click → **Open** (or run `bash start_workshop.command` in Terminal). On Windows, SmartScreen may warn: **More info → Run anyway**.
 
+### 🇫🇷 French mode
+
+The whole workshop also exists in French, in the `fr/` folder (`niveau1_jeu_de_role.ipynb` … `niveau6_boss.ipynb`, solutions in `fr/solutions/`). To start in French, double-click **`demarrer_atelier.command`** (Mac) or **`demarrer_atelier.bat`** (Windows) instead of the English start button: it starts Ollama the same way and opens the French level 1. In French mode the office, the trip card, the certificate and the messages are in French, and the agents are asked to answer in French. Move `fr/solutions/` off his laptop too.
+
 ### Choosing the model
 
 | Model | Download | Good for |

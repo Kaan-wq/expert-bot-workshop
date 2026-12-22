@@ -56,7 +56,9 @@ function render({ model, el: root }) {
   let confetti = [];
   let queue = [];             // pending events, sorted by t
   let nextShowAt = 0;
-  let title = model.get("title") || "Mission control";
+  const FR = model.get("lang") === "fr";
+  const T = (en, fr) => (FR ? fr : en);
+  let title = model.get("title") || T("Mission control", "Centre de contrôle");
 
   function setAgents(list) {
     agents = list.map((a, i) => {
@@ -64,7 +66,7 @@ function render({ model, el: root }) {
       const x = Math.round((W / (n + 1)) * (i + 1)) - 14;
       const card = el("div", `flex:1;min-width:150px;border-radius:8px;padding:6px 10px;background:#fff;border:2px solid ${a.color}`);
       const name = el("div", `font-weight:700;font-size:13px;color:#14181F`, a.role);
-      const doing = el("div", "font-size:12px;color:#4A5361;min-height:16px", "waiting…");
+      const doing = el("div", "font-size:12px;color:#4A5361;min-height:16px", T("waiting…", "en attente…"));
       card.append(name, doing);
       return { role: a.role, color: a.color, x, mode: "idle", bubble: "", bubbleUntil: 0, shield: "", shieldUntil: 0,
                jumpAt: 0, hair: HAIR[i % HAIR.length], skin: SKIN[i % SKIN.length], card, doing };
@@ -100,23 +102,23 @@ function render({ model, el: root }) {
     const a = find(e.agent);
     switch (e.kind) {
       case "crew_start":
-        agents.forEach(x => { x.mode = "idle"; x.doing.textContent = "waiting…"; x.shield = ""; });
-        addLog("🚀", "The crew starts working");
+        agents.forEach(x => { x.mode = "idle"; x.doing.textContent = T("waiting…", "en attente…"); x.shield = ""; });
+        addLog("🚀", T("The crew starts working", "L'équipe se met au travail"));
         break;
       case "agent_start":
         if (lastDone && a && lastDone !== a) papers.push({ from: lastDone, to: a, t0: performance.now(), dur: 900, label: "" });
-        say(a, "starting: " + (e.detail || "a task"), "working");
-        addLog("🧑‍💼", `${e.agent} starts: ${e.detail || "a task"}`);
+        say(a, T("starting: ", "commence : ") + (e.detail || T("a task", "une tâche")), "working");
+        addLog("🧑‍💼", `${e.agent} ${T("starts", "commence")} : ${e.detail || T("a task", "une tâche")}`);
         break;
       case "thinking":
-        if (a && a.mode !== "tool") { a.mode = "working"; a.doing.textContent = "thinking…"; }
+        if (a && a.mode !== "tool") { a.mode = "working"; a.doing.textContent = T("thinking…", "réfléchit…"); }
         break;
       case "tool_start":
         say(a, "🔧 " + e.detail, "tool");
-        addLog("🔧", `${e.agent} uses the tool “${e.detail}”`);
+        addLog("🔧", `${e.agent} ${T("uses the tool", "utilise l'outil")} “${e.detail}”`);
         break;
       case "tool_done":
-        if (a) { a.mode = "working"; a.doing.textContent = "read the tool's answer"; }
+        if (a) { a.mode = "working"; a.doing.textContent = T("read the tool's answer", "lit la réponse de l'outil"); }
         break;
       case "delegate": {
         const b = find(e.target);
@@ -124,32 +126,32 @@ function render({ model, el: root }) {
           papers.push({ from: a, to: b, t0: performance.now(), dur: 1000, label: "?" });
           papers.push({ from: b, to: a, t0: performance.now() + 1400, dur: 1000, label: "!" });
         }
-        say(a, "asks " + (e.target || "a coworker"), "tool");
-        addLog("🤝", `${e.agent} asks ${e.target || "a coworker"} for help`);
+        say(a, T("asks ", "demande à ") + (e.target || T("a coworker", "un collègue")), "tool");
+        addLog("🤝", T(`${e.agent} asks ${e.target || "a coworker"} for help`, `${e.agent} demande de l'aide à ${e.target || "un collègue"}`));
         break;
       }
       case "guard_start":
-        if (a) { a.shield = "checking"; a.shieldUntil = performance.now() + 60000; a.doing.textContent = "guardrail is checking the work…"; }
-        addLog("🛡️", `Guardrail checks ${e.agent}'s work`);
+        if (a) { a.shield = "checking"; a.shieldUntil = performance.now() + 60000; a.doing.textContent = T("guardrail is checking the work…", "le garde-fou vérifie le travail…"); }
+        addLog("🛡️", T(`Guardrail checks ${e.agent}'s work`, `Le garde-fou vérifie le travail de ${e.agent}`));
         break;
       case "guard_done":
         if (a) { a.shield = e.ok ? "pass" : "fail"; a.shieldUntil = performance.now() + 2600; }
-        if (e.ok) { say(a, "guardrail: ✓ accepted"); addLog("✅", `Guardrail accepted ${e.agent}'s work`); }
-        else { say(a, "guardrail: ✗ redo it!"); addLog("❌", `Guardrail rejected it: ${e.detail || "try again"}`); }
+        if (e.ok) { say(a, T("guardrail: ✓ accepted", "garde-fou : ✓ accepté")); addLog("✅", T(`Guardrail accepted ${e.agent}'s work`, `Le garde-fou accepte le travail de ${e.agent}`)); }
+        else { say(a, T("guardrail: ✗ redo it!", "garde-fou : ✗ à refaire !")); addLog("❌", `${T("Guardrail rejected it", "Le garde-fou refuse")} : ${e.detail || T("try again", "réessaie")}`); }
         break;
       case "agent_done":
-        if (a) { a.mode = "done"; a.jumpAt = performance.now(); a.doing.textContent = "✓ done"; lastDone = a; }
-        addLog("📄", `${e.agent} finished`);
+        if (a) { a.mode = "done"; a.jumpAt = performance.now(); a.doing.textContent = T("✓ done", "✓ terminé"); lastDone = a; }
+        addLog("📄", `${e.agent} ${T("finished", "a terminé")}`);
         break;
       case "error":
-        if (a) say(a, "⚠ " + (e.detail || "error"), "error");
-        addLog("⚠️", `${e.agent || "Crew"}: ${e.detail || "something went wrong"}`);
+        if (a) say(a, "⚠ " + (e.detail || T("error", "erreur")), "error");
+        addLog("⚠️", `${e.agent || T("Crew", "Équipe")} : ${e.detail || T("something went wrong", "un problème est survenu")}`);
         break;
       case "crew_done":
         agents.forEach(x => { x.mode = "done"; x.jumpAt = performance.now() + Math.random() * 300; });
         for (let i = 0; i < 80; i++) confetti.push({ x: Math.random() * W, y: -Math.random() * 40, vy: 25 + Math.random() * 30,
           vx: (Math.random() - 0.5) * 20, c: ["#E9A23B", "#4FD1BE", "#F2EAD6", "#C2552E", "#7FB3D5"][i % 5], t0: performance.now() });
-        addLog("🎉", "Mission complete!");
+        addLog("🎉", T("Mission complete!", "Mission accomplie !"));
         break;
       case "note":
         addLog("💬", e.detail || "");

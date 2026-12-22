@@ -11,6 +11,8 @@ from datetime import datetime
 
 from crewai.tools import tool
 
+from .i18n import t
+
 JOURNAL = os.environ.get("WORKSHOP_JOURNAL", "crew_journal.json")
 
 
@@ -52,14 +54,15 @@ def recall_lessons():
 
 def show_journal():
     entries = read_journal()
-    print(f"📓 Crew journal ({len(entries)} lesson{'s' if len(entries) != 1 else ''})")
+    n = len(entries)
+    print(t(f"📓 Crew journal ({n} lesson{'s' if n != 1 else ''})", f"📓 Journal de l'équipe ({n} leçon{'s' if n > 1 else ''})"))
     for e in entries:
         print(f"   • {e['lesson']}   ({e['saved']})")
     if not entries:
-        print("   (empty)")
+        print(t("   (empty)", "   (vide)"))
 
 
 def clear_journal():
     if os.path.exists(JOURNAL):
         os.remove(JOURNAL)
-    print("📓 Journal cleared: the crew has forgotten everything.")
+    print(t("📓 Journal cleared: the crew has forgotten everything.", "📓 Journal effacé : l'équipe a tout oublié."))

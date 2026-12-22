@@ -4,6 +4,8 @@
 cd "$(dirname "$0")" || exit 1
 KIT_DIR="$(pwd)"
 MODEL="${WORKSHOP_MODEL:-qwen2.5:7b}"
+FIRST="level1_roleplay.ipynb"
+case "${WORKSHOP_LANG:-}" in fr*) FIRST="fr/niveau1_jeu_de_role.ipynb" ;; esac
 OLLAMA_URL="http://localhost:11434"
 export OLLAMA_MODELS="$KIT_DIR/.ollama"   # the model lives inside this folder
 
@@ -52,10 +54,10 @@ stop_ollama() {
 trap stop_ollama EXIT HUP TERM   # not INT: Jupyter asks before quitting on Ctrl+C
 
 if [ -n "${WORKSHOP_START_SMOKE:-}" ]; then   # used by the automatic tests instead of opening JupyterLab
-  .venv/bin/python -c "import workshop; print('workshop imports fine')"
+  .venv/bin/python -c "import json, os, urllib.request; import workshop; tags = json.load(urllib.request.urlopen('http://localhost:11434/api/tags')); names = [m['name'] for m in tags['models']]; model = os.environ.get('WORKSHOP_MODEL', 'qwen2.5:7b'); assert model in names, names; print('workshop imports fine; Ollama answers with', model)"
   exit $?
 fi
 
 echo "🚀 Opening JupyterLab in your browser."
 echo "   When you're done: close this window (or press Ctrl+C twice)."
-.venv/bin/python -m jupyter lab level1_roleplay.ipynb
+.venv/bin/python -m jupyter lab "$FIRST"

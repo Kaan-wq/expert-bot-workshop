@@ -1,12 +1,16 @@
+from .i18n import t
+
+
 def check(condition, success="✅ Correct!", hint=""):
     """Tiny checker used in the exercises: prints ✅ or ❌ with a hint."""
     if condition is Ellipsis or condition is None:
-        print("✋ You haven't filled in the blank yet (replace the ... with your answer).")
+        print(t("✋ You haven't filled in the blank yet (replace the ... with your answer).",
+                "✋ Tu n'as pas encore rempli le blanc (remplace les ... par ta réponse)."))
         return False
     if condition:
         print(success)
         return True
-    print("❌ Not quite yet." + (f"\n   💡 Hint: {hint}" if hint else ""))
+    print(t("❌ Not quite yet.", "❌ Pas encore tout à fait.") + (f"\n   💡 {t('Hint', 'Indice')} : {hint}" if hint else ""))
     return False
 
 
@@ -20,9 +24,9 @@ def ready_to_run(crew):
     for i, task in enumerate(crew.tasks, 1):
         for field in ("description", "expected_output"):
             if str(getattr(task, field, "")).strip() in ("", "..."):
-                missing.append(f"task {i}: {field}")
+                missing.append(f"{t('task', 'tâche')} {i}: {field}")
     if missing:
-        print("✋ Some blanks are still empty: " + ", ".join(missing))
+        print(t("✋ Some blanks are still empty: ", "✋ Il reste des blancs à remplir : ") + ", ".join(missing))
         return False
-    print("✅ Your crew is complete. Let's go!")
+    print(t("✅ Your crew is complete. Let's go!", "✅ Ton équipe est complète. C'est parti !"))
     return True
